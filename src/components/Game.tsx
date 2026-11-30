@@ -174,20 +174,21 @@ export function Game() {
     }
   };
 
-  const hangInGallery = async () => {
-    if (painting.status !== "done" || !result) return;
+  const hangInGallery = async (r: AuctionResult | null = result) => {
+    if (painting.status !== "done" || !r) return;
+    const round = submissionId.current;
     setExhibit({ status: "saving" });
     try {
       const { id } = await postJSON<{ id: string }>("/api/exhibit", {
-        token: result.token,
+        token: r.token,
         artist,
         doodle,
         painting: painting.data.image,
         paintingSig: painting.data.sig,
       });
-      setExhibit({ status: "done", id });
+      if (round === submissionId.current) setExhibit({ status: "done", id });
     } catch (e) {
-      setExhibit({ status: "error", error: (e as Error).message });
+      if (round === submissionId.current) setExhibit({ status: "error", error: (e as Error).message });
     }
   };
 
@@ -225,6 +226,8 @@ export function Game() {
             onFinish={(r) => {
               setResult(r);
               go("certificate");
+              // Sold works go up in the gallery right away.
+              if (r.price > 0 && judge.data.exhibitable) hangInGallery(r);
             }}
           />
         )}
@@ -242,7 +245,7 @@ export function Game() {
             certFile={certFile}
             exhibit={exhibit}
             onSave={saveCertificate}
-            onExhibit={hangInGallery}
+            onExhibit={() => hangInGallery()}
             onNew={newRound}
           />
         )}
@@ -297,7 +300,8 @@ function Lobby({ storedName, onEnter }: { storedName: string; onEnter: (name: st
             화실 입장
           </button>
         </form>
-        <Link href="/gallery" className="mt-5 inline-block text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+        <p className="mt-3 pl-5 text-xs text-muted">낙찰된 작품은 이 작가명으로 전시관에 바로 걸려요.</p>
+        <Link href="/gallery" className="mt-4 inline-block text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
           지금까지 낙찰된 작품 보기 →
         </Link>
       </div>

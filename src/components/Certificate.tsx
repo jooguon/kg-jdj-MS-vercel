@@ -149,7 +149,7 @@ export function Certificate({
               </Link>
             ) : (
               <button type="button" onClick={onExhibit} disabled={exhibit.status === "saving"} className={btn.accent}>
-                {exhibit.status === "saving" ? "작품 거는 중…" : "전시관에 걸기"}
+                {exhibit.status === "error" ? "다시 걸기" : "전시관에 거는 중…"}
               </button>
             )
           ) : (
@@ -164,8 +164,8 @@ export function Certificate({
       </div>
       {exhibit.status === "error" && <p className="mt-3 text-center text-sm text-accent">{exhibit.error}</p>}
       {sold && !appraisal.exhibitable && <p className="mt-3 text-center text-xs text-muted">경매장 규정상 이 작품은 전시관에 걸 수 없어요.</p>}
-      {canExhibit && exhibit.status !== "done" && (
-        <p className="mt-3 text-center text-xs text-muted">전시관에 걸면 작가명 ‘{artist}’과 작품이 다른 사람들에게 공개되고, 작품 링크로 공유할 수 있어요.</p>
+      {canExhibit && exhibit.status === "done" && (
+        <p className="mt-3 text-center text-xs text-muted">작가명 ‘{artist}’으로 전시관에 걸렸어요. 누구나 볼 수 있고, 공유하면 이 작품 링크가 함께 가요.</p>
       )}
     </section>
   );
