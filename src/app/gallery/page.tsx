@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { GalleryView } from "@/components/GalleryView";
@@ -14,7 +15,7 @@ const BASE_META = {
 /** A shared link (/gallery?art=id) previews that work: its title, artist, price and painting. */
 export async function generateMetadata({ searchParams }: PageProps<"/gallery">): Promise<Metadata> {
   const { art: id } = await searchParams;
-  const art = typeof id === "string" ? (await getStore()?.list())?.find((a) => a.id === id) : undefined;
+  const art = typeof id === "string" ? await previewArt(id) : undefined;
   if (!art) return BASE_META;
   const title = `‘${art.title}’ · ${art.artist} 작`;
   const description = `15초 발그림이 ${formatPrice(art.price)}원에 낙찰! 당신의 발그림은 얼마일까요?`;
@@ -25,6 +26,13 @@ export async function generateMetadata({ searchParams }: PageProps<"/gallery">):
     openGraph: { title, description, images: [image] },
     twitter: { card: "summary_large_image", title, description, images: [image.url] },
   };
+}
+
+/** Link previews are cached briefly; the database client can't run during prerendering otherwise. */
+async function previewArt(id: string) {
+  "use cache";
+  cacheLife("minutes");
+  return (await getStore()?.list())?.find((a) => a.id === id);
 }
 
 const RANKED = 4;

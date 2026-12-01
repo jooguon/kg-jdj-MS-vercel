@@ -1,5 +1,6 @@
 import sharp from "sharp";
-import { decodeDataUrl, errorResponse, HttpError, isMockMode, openai, rateLimit, readJson } from "@/lib/server";
+import { checkArtistName } from "@/lib/moderation";
+import { decodeDataUrl, errorResponse, HttpError, rateLimit, readJson } from "@/lib/server";
 import { getStore } from "@/lib/store";
 import { paintingSig, sha256, verifyTicket } from "@/lib/ticket";
 
@@ -50,16 +51,4 @@ export async function POST(req: Request) {
   } catch (err) {
     return errorResponse(err);
   }
-}
-
-async function checkArtistName(value: unknown): Promise<string> {
-  const name = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
-  if (!name) return "무명 작가";
-  if ([...name].length > 12) throw new HttpError(400, "작가명은 12자까지 쓸 수 있어요.");
-  if (/https?:|www\.|\.com|[<>]/i.test(name)) throw new HttpError(400, "작가명에 링크는 쓸 수 없어요.");
-  if (!isMockMode()) {
-    const res = await openai().moderations.create({ model: "omni-moderation-latest", input: name });
-    if (res.results.some((r) => r.flagged)) throw new HttpError(400, "작가명을 다른 이름으로 바꿔 주세요.");
-  }
-  return name;
 }

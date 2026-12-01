@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { ACCOUNTS, api, refresh, signInWithGoogle, ticketsLeft, useAccount } from "@/lib/account";
 import { lotNumber, type Appraisal } from "@/lib/auction";
 import { renderCertificate } from "@/lib/resultCard";
 import type { ArtStyle } from "@/lib/styles";
@@ -42,16 +43,7 @@ function saveName(name: string) {
   } catch {}
 }
 
-async function postJSON<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error || "경매장에 문제가 생겼어요. 다시 시도해 주세요.");
-  return json as T;
-}
+const postJSON = <T,>(url: string, body: unknown) => api<T>(url, { body });
 
 export function Game() {
   const storedName = useSyncExternalStore(subscribeName, readName, () => "");
@@ -97,7 +89,8 @@ export function Game() {
     setJudge({ status: "pending" });
     postJSON<Appraisal>("/api/judge", body)
       .then((data) => id === submissionId.current && setJudge({ status: "done", data }))
-      .catch((e: Error) => id === submissionId.current && setJudge({ status: "error", error: e.message }));
+      .catch((e: Error) => id === submissionId.current && setJudge({ status: "error", error: e.message }))
+      .finally(refresh);
   };
 
   const requestPainting = (id: number, body: object) => {
@@ -178,6 +171,7 @@ export function Game() {
     if (painting.status !== "done" || !r) return;
     const round = submissionId.current;
     setExhibit({ status: "saving" });
+    if (ACCOUNTS) return finish(r, round);
     try {
       const { id } = await postJSON<{ id: string }>("/api/exhibit", {
         token: r.token,
@@ -187,6 +181,27 @@ export function Game() {
         paintingSig: painting.data.sig,
       });
       if (round === submissionId.current) setExhibit({ status: "done", id });
+    } catch (e) {
+      if (round === submissionId.current) setExhibit({ status: "error", error: (e as Error).message });
+    }
+  };
+
+  /**
+   * Firebase: every auction is recorded for "내 경매 기록". Sold works hang in the gallery,
+   * unsold ones go to the rescue storeroom. Safe to repeat (retry button).
+   */
+  const finish = async (r: AuctionResult, round = submissionId.current) => {
+    if (painting.status !== "done") return;
+    try {
+      const res = await postJSON<{ placed: "gallery" | "rescue" | null; id: string }>("/api/finish", {
+        token: r.token,
+        artist,
+        doodle,
+        painting: painting.data.image,
+        paintingSig: painting.data.sig,
+      });
+      if (round !== submissionId.current) return;
+      setExhibit(res.placed === "gallery" ? { status: "done", id: res.id } : res.placed === "rescue" ? { status: "rescue", id: res.id } : { status: "idle" });
     } catch (e) {
       if (round === submissionId.current) setExhibit({ status: "error", error: (e as Error).message });
     }
@@ -226,8 +241,12 @@ export function Game() {
             onFinish={(r) => {
               setResult(r);
               go("certificate");
+              if (ACCOUNTS) {
+                setExhibit({ status: "saving" });
+                finish(r);
+              }
               // Sold works go up in the gallery right away.
-              if (r.price > 0 && judge.data.exhibitable) hangInGallery(r);
+              else if (r.price > 0 && judge.data.exhibitable) hangInGallery(r);
             }}
           />
         )}
@@ -261,8 +280,12 @@ const LOBBY_WORKS = [
 ];
 
 function Lobby({ storedName, onEnter }: { storedName: string; onEnter: (name: string) => void }) {
+  const { user, tickets, busy } = useAccount();
   const [draft, setDraft] = useState<string | null>(null);
-  const name = draft ?? storedName;
+  // A Google account starts with its own name; a guest stays anonymous until they type one.
+  const name = draft ?? (storedName || (user && !user.anonymous ? [...user.name].slice(0, 12).join("") : ""));
+  const left = ticketsLeft(tickets);
+  const out = ACCOUNTS && left === 0;
 
   return (
     <section className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-16 px-4 py-12 sm:px-6 md:grid-cols-[1fr_1.1fr] md:py-20">
@@ -284,7 +307,7 @@ function Lobby({ storedName, onEnter }: { storedName: string; onEnter: (name: st
           className="mt-10 flex max-w-md items-center gap-2 rounded-full border-2 border-ink bg-card p-1.5 pl-5 shadow-[4px_4px_0_var(--ink)]"
           onSubmit={(e) => {
             e.preventDefault();
-            onEnter(name);
+            if (!out) onEnter(name);
           }}
         >
           <span className="shrink-0 text-sm font-bold text-muted">작가명</span>
@@ -296,14 +319,37 @@ function Lobby({ storedName, onEnter }: { storedName: string; onEnter: (name: st
             className="min-w-0 flex-1 bg-transparent py-2 text-lg font-semibold outline-none placeholder:text-muted/60 sm:text-xl"
             aria-label="작가명"
           />
-          <button type="submit" className={`${btn.primary} py-3`}>
+          <button type="submit" disabled={out} className={`${btn.primary} py-3`}>
             화실 입장
           </button>
         </form>
-        <p className="mt-3 pl-5 text-xs text-muted">낙찰된 작품은 이 작가명으로 전시관에 바로 걸려요.</p>
-        <Link href="/gallery" className="mt-4 inline-block text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
-          지금까지 낙찰된 작품 보기 →
-        </Link>
+        {out ? (
+          <div className="mt-4 max-w-md rounded-2xl bg-accent-soft px-5 py-4 text-sm">
+            <p className="font-semibold">오늘 출품권 {tickets?.limit}장을 다 썼어요.</p>
+            {user?.anonymous ? (
+              <button type="button" onClick={() => signInWithGoogle()} disabled={busy} className="mt-2 font-semibold text-primary underline-offset-4 hover:underline">
+                구글로 로그인하고 오늘 {10 - (tickets?.limit ?? 3)}판 더 하기 →
+              </button>
+            ) : (
+              <p className="mt-1 text-muted">자정에 다시 채워져요. 그동안 전시관과 유찰 창고를 구경해 보세요.</p>
+            )}
+          </div>
+        ) : (
+          <p className="mt-3 pl-5 text-xs text-muted">
+            낙찰된 작품은 이 작가명으로 전시관에 바로 걸려요.
+            {ACCOUNTS && user?.anonymous && " 로그인 없이 하루 3판, 구글 로그인하면 하루 10판까지 할 수 있어요."}
+          </p>
+        )}
+        <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+          <Link href="/gallery" className="underline-offset-4 hover:text-ink hover:underline">
+            지금까지 낙찰된 작품 보기 →
+          </Link>
+          {ACCOUNTS && (
+            <Link href="/rescue" className="underline-offset-4 hover:text-ink hover:underline">
+              유찰 창고 구경하기 →
+            </Link>
+          )}
+        </p>
       </div>
 
       {/* A small wall of example works, all made from the same 15-second cat doodle */}

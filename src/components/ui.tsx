@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { formatPrice } from "@/lib/auction";
 import { bidderImage, getBidder } from "@/lib/bidders";
 import { shareLink } from "@/lib/share";
+import { AccountNav } from "./AccountNav";
 import { Logo } from "./Logo";
 
 export const STEPS = [
@@ -17,7 +18,7 @@ export const STEPS = [
 export type StepId = (typeof STEPS)[number]["id"];
 
 export function TopBar({ step, onHome }: { step?: StepId; onHome?: () => void }) {
-  const logo = <Logo variant="en" className="h-6 sm:h-7" color="var(--primary)" />;
+  const logo = <Logo variant="en" className="h-5 min-[400px]:h-6 sm:h-7" color="var(--primary)" />;
   const current = STEPS.findIndex((s) => s.id === step);
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-bg/80 backdrop-blur-md">
@@ -31,7 +32,7 @@ export function TopBar({ step, onHome }: { step?: StepId; onHome?: () => void })
             {logo}
           </Link>
         )}
-        <nav className="flex items-center gap-5 text-sm">
+        <nav className="flex items-center gap-1.5 text-sm whitespace-nowrap sm:gap-3">
           {step && (
             <ol className="hidden items-center gap-1 sm:flex" aria-label="진행 단계">
               {STEPS.map((s, i) => (
@@ -52,9 +53,10 @@ export function TopBar({ step, onHome }: { step?: StepId; onHome?: () => void })
               {STEPS[current]?.label}
             </span>
           )}
-          <Link href="/gallery" className="rounded-full bg-yellow px-3.5 py-1.5 text-[13px] font-semibold transition hover:-translate-y-0.5">
+          <Link href="/gallery" className="rounded-full bg-yellow px-3 py-1.5 text-[13px] font-semibold transition hover:-translate-y-0.5 sm:px-3.5">
             전시관
           </Link>
+          <AccountNav />
         </nav>
       </div>
     </header>

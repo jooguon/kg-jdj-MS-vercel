@@ -1,3 +1,5 @@
+import { requireViewer, spendTicket } from "@/lib/accounts";
+import { ACCOUNTS } from "@/lib/firebaseAdmin";
 import { RESERVE_SCORE, type Appraisal, type Bid } from "@/lib/auction";
 import { BIDDERS } from "@/lib/bidders";
 import { analyzeDoodle, errorResponse, hammerPrice, isMockMode, openai, rateLimit, readSubmission } from "@/lib/server";
@@ -76,6 +78,8 @@ export async function POST(req: Request) {
   try {
     const sub = await readSubmission(req);
     rateLimit(req, "judge", 60);
+    // On Firebase every drawing spends one daily ticket (judge and transform share it).
+    if (ACCOUNTS) await spendTicket(await requireViewer(req), sha256(sub.png));
     const stats = await analyzeDoodle(sub.png);
     const trend = todayTrend();
 

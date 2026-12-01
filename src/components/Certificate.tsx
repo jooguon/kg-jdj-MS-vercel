@@ -1,13 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { ACCOUNTS, signInWithGoogle, ticketsLeft, useAccount } from "@/lib/account";
 import { formatPrice, formatWon, formatWonDigits, SCORE_ITEMS, type Appraisal } from "@/lib/auction";
 import { getBidder } from "@/lib/bidders";
 import type { ArtStyle } from "@/lib/styles";
 import type { AuctionResult } from "./Auction";
+import { GoogleMark } from "./AccountNav";
 import { BidderAvatar, btn, Headline, HungArt, RedDot, ShareButton } from "./ui";
 
-export type ExhibitState = { status: "idle" | "saving" } | { status: "done"; id: string } | { status: "error"; error: string };
+/** "done": hanging in the gallery. "rescue": unsold, waiting in the storeroom for rescue votes. */
+export type ExhibitState =
+  | { status: "idle" | "saving" }
+  | { status: "done"; id: string }
+  | { status: "rescue"; id: string }
+  | { status: "error"; error: string };
 
 export function Certificate({
   appraisal,
@@ -43,6 +50,10 @@ export function Certificate({
   const sold = result.price > 0;
   const winner = getBidder(result.winner);
   const canExhibit = sold && appraisal.exhibitable;
+  const account = useAccount();
+  const left = ticketsLeft(account.tickets);
+  const outOfTickets = ACCOUNTS && left === 0;
+  const guest = ACCOUNTS && account.user?.anonymous;
 
   return (
     <section className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-14">
@@ -124,8 +135,54 @@ export function Certificate({
         </div>
       </div>
 
+      {exhibit.status === "rescue" && (
+        <div className="mx-auto mt-12 flex max-w-3xl items-start gap-4 rounded-3xl bg-surface p-5">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky text-2xl" aria-hidden>
+            📦
+          </span>
+          <div className="flex-1">
+            <p className="text-lg font-bold">유찰 창고에 들어갔어요</p>
+            <p className="mt-1 text-sm leading-relaxed text-muted">다른 사람에게 구제 3표를 받으면 자선 경매로 낙찰돼 ‘구제작’으로 전시관에 걸려요. 친구에게 구제를 부탁해 보세요!</p>
+            <Link href={`/rescue?art=${exhibit.id}`} className="mt-3 inline-block text-sm font-semibold text-primary underline-offset-4 hover:underline">
+              유찰 창고에서 보기 →
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {guest && (
+        <div className="mx-auto mt-12 max-w-3xl rounded-3xl border-2 border-ink bg-card p-5 shadow-[4px_4px_0_var(--ink)]">
+          <div className="flex items-start gap-4">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-mint text-2xl" aria-hidden>
+              🗂
+            </span>
+            <div className="flex-1">
+              <p className="text-lg font-bold">이 {sold ? "낙찰" : "경매"}, 내 기록에 남겨 둘까요?</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted">
+                지금은 임시 계정이라 브라우저 기록을 지우면 사라져요. 구글로 로그인하면 지금까지의 기록이 그대로 옮겨지고, 출품권도 하루 10판으로 늘어나요.
+              </p>
+            </div>
+          </div>
+          <button type="button" onClick={() => signInWithGoogle()} disabled={account.busy} className="mt-4 flex h-13 w-full items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-semibold text-white transition hover:brightness-125 disabled:opacity-50">
+            <span className="flex size-6 items-center justify-center rounded-full bg-white">
+              <GoogleMark />
+            </span>
+            구글로 내 기록 지키기
+          </button>
+        </div>
+      )}
+      {ACCOUNTS && account.user && !account.user.anonymous && (
+        <p className="mx-auto mt-10 max-w-3xl text-center text-sm text-muted">
+          이 경매는{" "}
+          <Link href="/me" className="font-semibold text-ink underline-offset-4 hover:underline">
+            내 경매 기록
+          </Link>
+          에 저장됐어요.
+        </p>
+      )}
+
       {/* Sharing is the main action here; the rest sit underneath */}
-      <div className="mx-auto mt-14 max-w-3xl">
+      <div className={`mx-auto max-w-3xl ${guest || exhibit.status === "rescue" ? "mt-6" : "mt-14"}`}>
         <ShareButton
           title="발더비 경매장"
           text={
@@ -157,12 +214,30 @@ export function Certificate({
               전시관 구경하기
             </Link>
           )}
-          <button type="button" onClick={onNew} className={btn.outline}>
-            새 작품 출품하기
-          </button>
+          {outOfTickets ? (
+            <Link href="/rescue" className={btn.outline}>
+              유찰 창고 구경하기
+            </Link>
+          ) : (
+            <button type="button" onClick={onNew} className={btn.outline}>
+              새 작품 출품하기{left !== null && <span className="text-sm font-medium text-muted">({left}장 남음)</span>}
+            </button>
+          )}
         </div>
       </div>
       {exhibit.status === "error" && <p className="mt-3 text-center text-sm text-accent">{exhibit.error}</p>}
+      {outOfTickets && (
+        <p className="mt-3 text-center text-sm text-muted">
+          오늘 출품권을 다 썼어요.{" "}
+          {guest ? (
+            <button type="button" onClick={() => signInWithGoogle()} className="font-semibold text-primary underline-offset-4 hover:underline">
+              구글로 로그인하면 7판 더 →
+            </button>
+          ) : (
+            "자정에 다시 채워져요."
+          )}
+        </p>
+      )}
       {sold && !appraisal.exhibitable && <p className="mt-3 text-center text-xs text-muted">경매장 규정상 이 작품은 전시관에 걸 수 없어요.</p>}
       {canExhibit && exhibit.status === "done" && (
         <p className="mt-3 text-center text-xs text-muted">작가명 ‘{artist}’으로 전시관에 걸렸어요. 누구나 볼 수 있고, 공유하면 이 작품 링크가 함께 가요.</p>

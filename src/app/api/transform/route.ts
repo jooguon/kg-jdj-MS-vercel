@@ -1,3 +1,5 @@
+import { requireViewer, spendTicket } from "@/lib/accounts";
+import { ACCOUNTS } from "@/lib/firebaseAdmin";
 import { toFile } from "openai";
 import sharp from "sharp";
 import { buildArtPrompt, pickScene } from "@/lib/paintPrompt";
@@ -13,6 +15,8 @@ export async function POST(req: Request) {
   try {
     const sub = await readSubmission(req);
     rateLimit(req, "transform", 20);
+    // On Firebase every drawing spends one daily ticket (judge and transform share it).
+    if (ACCOUNTS) await spendTicket(await requireViewer(req), sha256(sub.png));
     const doodleHash = sha256(sub.png);
 
     if (isMockMode()) {

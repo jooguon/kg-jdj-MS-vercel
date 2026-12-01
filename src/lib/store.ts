@@ -1,7 +1,7 @@
 import "server-only";
 import { Redis } from "@upstash/redis";
-import { getApps, initializeApp } from "firebase-admin/app";
-import { getFirestore, type Firestore } from "firebase-admin/firestore";
+import type { Firestore } from "firebase-admin/firestore";
+import { db } from "./firebaseAdmin";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -17,6 +17,13 @@ export type Artwork = {
   comment: string;
   winner: string;
   createdAt: number;
+  /** Firebase deployment only */
+  ownerUid?: string;
+  likes?: number;
+  comments?: number;
+  hidden?: boolean;
+  /** Hung through the rescue vote after going unsold */
+  rescued?: boolean;
 };
 
 export type ImageKind = "painting" | "doodle";
@@ -80,7 +87,7 @@ class FirestoreStore implements Store {
 
   async list() {
     const snap = await this.db.collection("arts").orderBy("price", "desc").limit(LIST_LIMIT).get();
-    return snap.docs.map((d) => d.data() as Artwork);
+    return snap.docs.map((d) => d.data() as Artwork).filter((a) => !a.hidden);
   }
 
   async image(id: string, kind: ImageKind) {
@@ -128,9 +135,7 @@ let store: Store | null | undefined;
 export function getStore(): Store | null {
   if (store !== undefined) return store;
   if (process.env.GALLERY_STORE === "firestore") {
-    // On App Hosting the runtime's own service account is used; locally, GOOGLE_APPLICATION_CREDENTIALS.
-    const app = getApps()[0] ?? initializeApp();
-    return (store = new FirestoreStore(getFirestore(app)));
+    return (store = new FirestoreStore(db()));
   }
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;

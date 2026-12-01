@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ACCOUNTS, useAccount } from "@/lib/account";
 import { formatPrice } from "@/lib/auction";
 import { getBidder } from "@/lib/bidders";
 import type { Artwork } from "@/lib/store";
 import { getStyle } from "@/lib/styles";
+import { Social } from "./Social";
 import { BidderAvatar, RedDot, ShareButton } from "./ui";
 
 const src = (id: string, kind: "painting" | "doodle") => `/api/art/${id}/${kind}`;
@@ -35,8 +37,15 @@ export function GalleryView({
 }) {
   const all = [...ranked, ...rest];
   const [openId, setOpenId] = useState<string | undefined>(focusId);
+  const [sort, setSort] = useState<"price" | "likes" | "new">("price");
+  // Likes change while the page is open; keep the latest counts here.
+  const [likes, setLikes] = useState<Record<string, number>>({});
+  const likesOf = (a: Artwork) => likes[a.id] ?? a.likes ?? 0;
+  const { user } = useAccount();
   const open = all.find((a) => a.id === openId);
   const rankOf = (id: string) => ranked.findIndex((a) => a.id === id) + 1;
+  const isMine = (a: Artwork) => a.id === focusId || (!!user && a.ownerUid === user.uid);
+  const ordered = sort === "likes" ? [...all].sort((a, b) => likesOf(b) - likesOf(a) || b.price - a.price) : [...all].sort((a, b) => b.createdAt - a.createdAt);
 
   return (
     <>
@@ -53,6 +62,33 @@ export function GalleryView({
         <Empty title="아직 걸린 작품이 없어요" body="첫 낙찰의 주인공이 되어 전시관 1위에 이름을 올려 보세요." />
       ) : (
         <>
+          {ACCOUNTS && (
+            <div className="mt-8 flex justify-center">
+              <div className="flex rounded-full bg-surface p-1 text-sm font-semibold" role="tablist" aria-label="정렬">
+                {(
+                  [
+                    ["price", "낙찰가순"],
+                    ["likes", "인기순 ♥"],
+                    ["new", "최신순"],
+                  ] as const
+                ).map(([k, label]) => (
+                  <button key={k} type="button" role="tab" aria-selected={sort === k} onClick={() => setSort(k)} className={`rounded-full px-4 py-1.5 transition ${sort === k ? "bg-primary text-white" : "text-ink/60 hover:text-ink"}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {sort !== "price" ? (
+            <section className="mt-8">
+              <div className="columns-2 gap-3 sm:columns-3 sm:gap-4 lg:columns-4">
+                {ordered.map((a, i) => (
+                  <Tile key={a.id} art={a} likes={likesOf(a)} mine={isMine(a)} focus={a.id === focusId} rank={sort === "likes" && likesOf(a) > 0 && i < 3 ? i + 1 : 0} onOpen={() => setOpenId(a.id)} />
+                ))}
+              </div>
+            </section>
+          ) : (
+          <>
           <section className="mt-10">
             <div className="mb-4 flex items-baseline justify-between">
               <h2 className="text-xl font-black tracking-tight sm:text-2xl">최고가 낙찰 TOP {ranked.length}</h2>
@@ -86,6 +122,7 @@ export function GalleryView({
                         <span className="mt-0.5 block truncate text-sm sm:mt-1 sm:text-[15px]">
                           <b className="font-extrabold">{a.artist}</b>
                           <span className="font-semibold text-ink/55"> · {styleName(a.styleId)}</span>
+                          {ACCOUNTS && <span className="font-semibold text-ink/55"> · ♥ {likesOf(a)}</span>}
                         </span>
                         <span className="mt-1 block text-lg font-black text-primary tabular-nums sm:hidden">{formatPrice(a.price)}</span>
                       </span>
@@ -105,33 +142,53 @@ export function GalleryView({
               <h2 className="mb-4 text-xl font-black tracking-tight sm:text-2xl">그 밖의 낙찰작</h2>
               <div className="columns-2 gap-3 sm:columns-3 sm:gap-4 lg:columns-4">
                 {rest.map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    onClick={() => setOpenId(a.id)}
-                    className={`group relative mb-3 block w-full break-inside-avoid overflow-hidden rounded-3xl text-left sm:mb-4 ${a.id === focusId ? "ring-4 ring-primary/50" : ""}`}
-                    style={{ aspectRatio: shapeFor(a.id) }}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- served by our image route */}
-                    <img src={src(a.id, "painting")} alt={a.title} loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-105" />
-                    {a.id === focusId && <span className="absolute top-3 left-3 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-white">내 작품</span>}
-                    {/* Caption is always visible so every work shows its artist */}
-                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3.5 pt-12 pb-3 text-white sm:px-4">
-                      <span className="block truncate text-sm font-black sm:text-[15px]">{a.title}</span>
-                      <span className="block truncate text-xs font-semibold opacity-90 sm:text-[13px]">
-                        {a.artist} · {formatPrice(a.price)}
-                      </span>
-                    </span>
-                  </button>
+                  <Tile key={a.id} art={a} likes={likesOf(a)} mine={isMine(a)} focus={a.id === focusId} onOpen={() => setOpenId(a.id)} />
                 ))}
               </div>
             </section>
           )}
+          </>
+          )}
         </>
       )}
 
-      {open && <Detail art={open} rank={rankOf(open.id)} mine={open.id === focusId} onClose={() => setOpenId(undefined)} />}
+      {open && (
+        <Detail
+          art={open}
+          rank={rankOf(open.id)}
+          mine={isMine(open)}
+          onLikes={(n) => setLikes((m) => ({ ...m, [open.id]: n }))}
+          onClose={() => setOpenId(undefined)}
+        />
+      )}
     </>
+  );
+}
+
+function Tile({ art: a, likes, mine, focus, rank = 0, onOpen }: { art: Artwork; likes: number; mine: boolean; focus: boolean; rank?: number; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`group relative mb-3 block w-full break-inside-avoid overflow-hidden rounded-3xl text-left sm:mb-4 ${focus ? "ring-4 ring-primary/50" : ""}`}
+      style={{ aspectRatio: shapeFor(a.id) }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- served by our image route */}
+      <img src={src(a.id, "painting")} alt={a.title} loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-105" />
+      <span className="absolute top-3 left-3 flex gap-1">
+        {rank > 0 && <span className="rounded-full bg-pink px-2.5 py-1 text-xs font-bold">인기 {rank}위</span>}
+        {mine && <span className="rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-white">내 작품</span>}
+        {a.rescued && <span className="rounded-full bg-mint px-2.5 py-1 text-xs font-bold">구제작</span>}
+      </span>
+      {/* Caption is always visible so every work shows its artist */}
+      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3.5 pt-12 pb-3 text-white sm:px-4">
+        <span className="block truncate text-sm font-black sm:text-[15px]">{a.title}</span>
+        <span className="block truncate text-xs font-semibold opacity-90 sm:text-[13px]">
+          {a.artist} · {formatPrice(a.price)}
+          {ACCOUNTS && ` · ♥ ${likes}`}
+        </span>
+      </span>
+    </button>
   );
 }
 
@@ -150,7 +207,7 @@ function Empty({ title, body }: { title: string; body: string }) {
   );
 }
 
-function Detail({ art, rank, mine, onClose }: { art: Artwork; rank: number; mine: boolean; onClose: () => void }) {
+function Detail({ art, rank, mine, onLikes, onClose }: { art: Artwork; rank: number; mine: boolean; onLikes: (n: number) => void; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -211,6 +268,7 @@ function Detail({ art, rank, mine, onClose }: { art: Artwork; rank: number; mine
           <div className="flex flex-wrap gap-1.5 text-xs font-bold">
             {rank > 0 && <span className="rounded-full bg-yellow px-2.5 py-1">낙찰가 {rank}위</span>}
             {mine && <span className="rounded-full bg-primary px-2.5 py-1 text-white">내 작품</span>}
+            {art.rescued && <span className="rounded-full bg-mint px-2.5 py-1">유찰 창고에서 구제된 작품</span>}
             <span className="rounded-full px-2.5 py-1" style={{ backgroundColor: style ? `${style.color}55` : "var(--surface)" }}>
               {style?.name ?? "회화"}
             </span>
@@ -229,6 +287,7 @@ function Detail({ art, rank, mine, onClose }: { art: Artwork; rank: number; mine
           </p>
 
           <blockquote className="mt-5 rounded-2xl bg-surface px-4 py-3 font-medium leading-relaxed text-pretty">“{art.comment}”</blockquote>
+          {ACCOUNTS && <Social artId={art.id} initialLikes={art.likes ?? 0} onLikes={onLikes} />}
 
           <div className="mt-auto flex items-center gap-3 pt-5 text-sm">
             <BidderAvatar id={art.winner} size="sm" />
