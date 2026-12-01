@@ -10,7 +10,7 @@ env:
   # Exhibited works are saved to Firestore.
   # Absolute base for link-preview images.
   - variable: SITE_URL
-    value: https://baldurby--kg-jdj-deploy.asia-east1.hosted.app
+    value: https://kg-jdj-deploy.web.app
   - variable: GALLERY_STORE
     value: firestore
   - variable: OPENAI_API_KEY

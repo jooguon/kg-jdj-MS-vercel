@@ -5,5 +5,15 @@
       "rootDir": "/",
       "ignore": ["node_modules", ".git", ".next", ".data", ".vercel", ".env*", "secret-key", "*.pem", "firebase-debug.log", "*.local"]
     }
-  ]
+  ],
+  "hosting": {
+    "public": "public",
+    "ignore": ["firebase.json", "**/.*"],
+    "rewrites": [
+      {
+        "source": "**",
+        "run": { "serviceId": "baldurby", "region": "asia-east1" }
+      }
+    ]
+  }
 }
