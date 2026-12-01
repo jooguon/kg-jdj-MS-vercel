@@ -1,0 +1,9 @@
+{
+  "apphosting": [
+    {
+      "backendId": "baldurby",
+      "rootDir": "/",
+      "ignore": ["node_modules", ".git", ".next", ".data", ".vercel", ".env*", "secret-key", "*.pem", "firebase-debug.log", "*.local"]
+    }
+  ]
+}

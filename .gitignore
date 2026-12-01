@@ -45,3 +45,8 @@ next-env.d.ts
 
 # local gallery storage (dev)
 /.data
+/secret-key/
+
+# firebase
+firebase-debug.log
+.firebase/

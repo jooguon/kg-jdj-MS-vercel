@@ -1,0 +1,24 @@
+# Firebase App Hosting (Cloud Run). Secrets live in Google Secret Manager, never in this file.
+runConfig:
+  minInstances: 0
+  maxInstances: 4
+  concurrency: 40
+  cpu: 1
+  memoryMiB: 1024
+
+env:
+  # Exhibited works are saved to Firestore.
+  # Absolute base for link-preview images.
+  - variable: SITE_URL
+    value: https://baldurby--kg-jdj-deploy.asia-east1.hosted.app
+  - variable: GALLERY_STORE
+    value: firestore
+  - variable: OPENAI_API_KEY
+    secret: OPENAI_API_KEY
+    availability:
+      - RUNTIME
+  # Signs auction results so prices can't be faked.
+  - variable: SIGNING_SECRET
+    secret: SIGNING_SECRET
+    availability:
+      - RUNTIME

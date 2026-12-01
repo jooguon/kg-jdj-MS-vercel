@@ -1,5 +1,7 @@
 import "server-only";
 import { Redis } from "@upstash/redis";
+import { getApps, initializeApp } from "firebase-admin/app";
+import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -55,6 +57,39 @@ class RedisStore implements Store {
   }
 }
 
+/**
+ * Firestore (Firebase App Hosting). Metadata in "arts", images as bytes in "artImages"
+ * (a resized painting is well under Firestore's 1 MiB document limit).
+ */
+class FirestoreStore implements Store {
+  constructor(private db: Firestore) {}
+
+  async save(art: Artwork, images: Record<ImageKind, Buffer>) {
+    try {
+      await this.db.collection("arts").doc(art.id).create(art);
+    } catch (err) {
+      // ALREADY_EXISTS: this lot was hung before
+      if ((err as { code?: number }).code === 6) return false;
+      throw err;
+    }
+    const batch = this.db.batch();
+    for (const kind of ["painting", "doodle"] as const) batch.set(this.db.collection("artImages").doc(`${art.id}_${kind}`), { data: images[kind] });
+    await batch.commit();
+    return true;
+  }
+
+  async list() {
+    const snap = await this.db.collection("arts").orderBy("price", "desc").limit(LIST_LIMIT).get();
+    return snap.docs.map((d) => d.data() as Artwork);
+  }
+
+  async image(id: string, kind: ImageKind) {
+    const doc = await this.db.collection("artImages").doc(`${id}_${kind}`).get();
+    const data = doc.get("data") as Buffer | undefined;
+    return data ? Buffer.from(data) : null;
+  }
+}
+
 /** Local development fallback: files under .data/gallery */
 class FileStore implements Store {
   private dir = path.join(process.cwd(), ".data", "gallery");
@@ -89,9 +124,14 @@ class FileStore implements Store {
 
 let store: Store | null | undefined;
 
-/** Returns null when no storage is configured (production without Redis). */
+/** Returns null when no storage is configured (production without Firestore or Redis). */
 export function getStore(): Store | null {
   if (store !== undefined) return store;
+  if (process.env.GALLERY_STORE === "firestore") {
+    // On App Hosting the runtime's own service account is used; locally, GOOGLE_APPLICATION_CREDENTIALS.
+    const app = getApps()[0] ?? initializeApp();
+    return (store = new FirestoreStore(getFirestore(app)));
+  }
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
   if (url && token) store = new RedisStore(new Redis({ url, token }));

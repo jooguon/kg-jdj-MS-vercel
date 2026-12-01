@@ -13,6 +13,8 @@ const accent = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
+  // Link previews need absolute image URLs. Vercel fills this in by itself; elsewhere (Firebase) SITE_URL does.
+  metadataBase: process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined,
   title: "발더비 경매장",
   description: "15초 만에 그린 발그림이 작품이 되어 경매에 오릅니다. 당신의 발그림, 얼마일까요?",
   openGraph: {
