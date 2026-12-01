@@ -1,5 +1,5 @@
 import "server-only";
-import { FieldValue, type Query } from "firebase-admin/firestore";
+import { FieldValue, type Query, type Transaction } from "firebase-admin/firestore";
 import { roundPrice } from "./auction";
 import { BIDDERS } from "./bidders";
 import { db } from "./firebaseAdmin";
@@ -201,16 +201,31 @@ export async function voteRescue(v: Viewer, id: string) {
       tx.update(item, { votes });
       return { votes, rescued: false as const };
     }
-    // Charity auction: modest, but not nothing.
-    const price = roundPrice(100_000 * votes * (1 + Math.random() * 3));
-    const winner = BIDDERS[Math.floor(Math.random() * BIDDERS.length)].id;
-    const rest: Omit<RescueItem, "votes" | "shill"> = { ...data };
-    delete (rest as Partial<RescueItem>).votes;
-    delete (rest as Partial<RescueItem>).shill;
-    tx.set(arts().doc(id), { ...rest, price, winner, likes: 0, comments: 0, rescued: true, createdAt: Date.now() } satisfies Artwork);
-    tx.delete(item);
-    tx.update(plays().doc(id), { placed: "gallery", rescued: true, price, winner });
-    return { votes, rescued: true as const, price };
+    return { votes, rescued: true as const, price: charitySale(tx, data, votes) };
+  });
+}
+
+/** Sells a storeroom work at a charity auction and hangs it in the gallery. Returns the price. */
+function charitySale(tx: Transaction, data: RescueItem, votes: number): number {
+  // Modest, but not nothing.
+  const price = roundPrice(100_000 * Math.max(votes, RESCUE_VOTES) * (1 + Math.random() * 3));
+  const winner = BIDDERS[Math.floor(Math.random() * BIDDERS.length)].id;
+  const rest: Omit<RescueItem, "votes" | "shill"> = { ...data };
+  delete (rest as Partial<RescueItem>).votes;
+  delete (rest as Partial<RescueItem>).shill;
+  tx.set(arts().doc(data.id), { ...rest, price, winner, likes: 0, comments: 0, rescued: true, createdAt: Date.now() } satisfies Artwork);
+  tx.delete(rescue().doc(data.id));
+  tx.update(plays().doc(data.id), { placed: "gallery", rescued: true, price, winner });
+  return price;
+}
+
+/** Admin: rescue straight away, without waiting for votes. */
+export async function adminRescue(id: string) {
+  return db().runTransaction(async (tx) => {
+    const r = await tx.get(rescue().doc(id));
+    if (!r.exists) throw new HttpError(404, "이미 구제됐거나 사라진 작품이에요.");
+    const data = r.data() as RescueItem;
+    return { price: charitySale(tx, data, data.votes) };
   });
 }
 
@@ -225,11 +240,21 @@ export async function setHidden(id: string, hidden: boolean) {
   await arts().doc(id).update({ hidden });
 }
 
-/** Removes the work, its images, likes and guestbook. The play record stays (marked not kept). */
+/** Removes a gallery or storeroom work with its images, likes, guestbook and rescue votes. The play record stays (marked not kept). */
 export async function deleteArt(id: string) {
   const store = db();
-  const [likes, comments] = await Promise.all([store.collection("likes").where("artId", "==", id).get(), store.collection("comments").where("artId", "==", id).get()]);
-  const refs = [arts().doc(id), rescue().doc(id), store.collection("artImages").doc(`${id}_painting`), store.collection("artImages").doc(`${id}_doodle`), ...likes.docs.map((d) => d.ref), ...comments.docs.map((d) => d.ref)];
+  const [likes, comments, votes] = await Promise.all([
+    store.collection("likes").where("artId", "==", id).get(),
+    store.collection("comments").where("artId", "==", id).get(),
+    store.collection("rescueVotes").where("rescueId", "==", id).get(),
+  ]);
+  const refs = [
+    arts().doc(id),
+    rescue().doc(id),
+    store.collection("artImages").doc(`${id}_painting`),
+    store.collection("artImages").doc(`${id}_doodle`),
+    ...[likes, comments, votes].flatMap((q) => q.docs.map((d) => d.ref)),
+  ];
   for (let i = 0; i < refs.length; i += 400) {
     const batch = store.batch();
     refs.slice(i, i + 400).forEach((r) => batch.delete(r));

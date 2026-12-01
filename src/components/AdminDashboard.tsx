@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, useAccount } from "@/lib/account";
 import { formatPrice } from "@/lib/auction";
+import type { RescueItem } from "@/lib/records";
 import type { Artwork } from "@/lib/store";
 import { getStyle } from "@/lib/styles";
 import { Avatar } from "./AccountNav";
@@ -22,6 +23,7 @@ type CommentRow = { id: string; artId: string; name: string; photo: string | nul
 const TABS = [
   ["stats", "통계"],
   ["arts", "작품"],
+  ["rescue", "유찰 창고"],
   ["comments", "방명록"],
   ["users", "사용자"],
 ] as const;
@@ -51,7 +53,7 @@ export function AdminDashboard() {
         <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
           관리자 <span className="text-primary">대시보드</span>
         </h1>
-        <div className="flex rounded-full bg-surface p-1 text-sm font-semibold" role="tablist">
+        <div className="flex max-w-full overflow-x-auto rounded-full bg-surface p-1 text-sm font-semibold whitespace-nowrap [scrollbar-width:none]" role="tablist">
           {TABS.map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-full px-3.5 py-1.5 sm:px-4 ${tab === k ? "bg-primary text-white" : "text-ink/60 hover:text-ink"}`}>
               {label}
@@ -62,6 +64,7 @@ export function AdminDashboard() {
       <div className="mt-6">
         {tab === "stats" && <StatsTab />}
         {tab === "arts" && <ArtsTab />}
+        {tab === "rescue" && <RescueTab />}
         {tab === "comments" && <CommentsTab />}
         {tab === "users" && <UsersTab myUid={user.uid} />}
       </div>
@@ -187,6 +190,71 @@ function ArtsTab() {
             </div>
           </li>
         ))}
+      </ul>
+    </div>
+  );
+}
+
+function RescueTab() {
+  const { data, error, setData } = useLoad<{ items: RescueItem[] }>("/api/admin/rescue");
+  const [busy, setBusy] = useState("");
+  const [done, setDone] = useState<Record<string, number>>({});
+  if (!data) return <Loading error={error} />;
+  const act = async (item: RescueItem, action: "rescue" | "delete") => {
+    const ask =
+      action === "rescue"
+        ? `‘${item.title}’을 표 없이 바로 구제할까요? 자선 경매로 낙찰돼 ‘구제작’으로 전시관에 걸려요.`
+        : `‘${item.title}’을 삭제할까요? 그림과 구제 표까지 지워지고 되돌릴 수 없어요.`;
+    if (!confirm(ask)) return;
+    setBusy(item.id);
+    try {
+      const r = await api<{ price?: number }>(`/api/admin/rescue/${item.id}`, { body: { action } });
+      if (action === "rescue") setDone((m) => ({ ...m, [item.id]: r.price ?? 0 }));
+      else setData({ items: data.items.filter((x) => x.id !== item.id) });
+    } catch (e) {
+      alert((e as Error).message);
+    } finally {
+      setBusy("");
+    }
+  };
+  return (
+    <div className="soft rounded-3xl bg-card p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="font-black">유찰 창고 {data.items.length}점</p>
+        <p className="text-xs text-muted">구제 3표가 모이면 자동으로 전시관에 걸려요. ‘바로 구제’는 표 없이 걸어요.</p>
+      </div>
+      {data.items.length === 0 && <p className="mt-3 text-sm text-muted">창고가 비어 있어요. 유찰된 작품이 들어오면 여기에 보여요.</p>}
+      <ul className="mt-3 divide-y divide-line">
+        {data.items.map((item) => {
+          const price = done[item.id];
+          return (
+            <li key={item.id} className="flex items-center gap-3 py-2.5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- served by our image route */}
+              <img src={`/api/art/${item.id}/painting`} alt="" loading="lazy" className="size-12 shrink-0 rounded-lg object-cover" />
+              <div className="min-w-0 flex-1 text-sm">
+                <p className="truncate font-semibold">{item.title}</p>
+                <p className="truncate text-xs text-muted">
+                  {item.artist} · {getStyle(item.styleId)?.name} · 감정 {item.total}점{item.shill === "lost" ? " · 바람잡이 들통" : ""} · {date(item.createdAt)}
+                </p>
+              </div>
+              <span className="shrink-0 text-xs font-semibold tabular-nums">구제 {item.votes}/3</span>
+              {price !== undefined ? (
+                <Link href={`/gallery?art=${item.id}`} className="shrink-0 rounded-full bg-mint px-3 py-1.5 text-xs font-semibold">
+                  {formatPrice(price)}원에 구제됨 →
+                </Link>
+              ) : (
+                <div className="flex shrink-0 gap-1.5 text-xs font-semibold">
+                  <button type="button" disabled={busy === item.id} onClick={() => act(item, "rescue")} className="rounded-full bg-mint px-3 py-1.5 disabled:opacity-40">
+                    바로 구제
+                  </button>
+                  <button type="button" disabled={busy === item.id} onClick={() => act(item, "delete")} className="rounded-full bg-accent px-3 py-1.5 text-white disabled:opacity-40">
+                    삭제
+                  </button>
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
