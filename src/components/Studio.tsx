@@ -26,7 +26,9 @@ const EMPTY: CanvasInfo = {
  * Phones held sideways: canvas on the left sized by the screen height (top bar + word row + padding),
  * tools and styles on the right. Works for any phone height.
  */
+/** Phones held upright: the canvas shrinks on short screens so the submit button stays on screen. */
 const GRID_VARS = {
+  "--cm": "max(200px, calc(100dvh - 350px))",
   "--cw": "min(520px, max(360px, calc(100dvh - 345px)))",
   "--cl": "max(200px, calc(100dvh - 142px))",
 } as CSSProperties;
@@ -75,28 +77,30 @@ export function Studio({
   const ready = info.strokes > 0 && info.stats.coverage > 0 && style;
   const trendMet = info.strokes > 0 && trend.test(info.stats);
 
+  const pickRandom = () => setStyle(ART_STYLES[Math.floor(Math.random() * ART_STYLES.length)]);
+
   const submit = () => {
     if (!ready || !canvas.current) return;
     onSubmit(canvas.current.toDataURL(), style);
   };
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-7 phone-land:py-3">
+    <section className="mx-auto w-full max-w-6xl px-4 py-3 sm:px-6 sm:py-7 phone-land:py-3">
       {/* Title + today's trend */}
-      <h1 className="text-center text-[28px] leading-tight font-black tracking-[-0.05em] sm:text-[44px] phone-land:hidden">
+      <h1 className="hidden text-center leading-tight font-black tracking-[-0.05em] sm:block sm:text-[44px] phone-land:hidden">
         당신의 <span className="text-primary">발그림</span>, 얼마일까요?
       </h1>
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 phone-land:hidden">
-        <span className={`rounded-full px-4 py-2 text-sm font-extrabold transition ${trendMet ? "bg-mint" : "bg-yellow"}`}>
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 sm:mt-3 phone-land:hidden">
+        <span className={`rounded-full px-3 py-1 text-xs font-extrabold transition sm:px-4 sm:py-2 sm:text-sm ${trendMet ? "bg-mint" : "bg-yellow"}`}>
           {trendMet ? "✓ 트렌드 적중" : "🔥 오늘의 트렌드"} · {trend.name} ×{trend.multiplier}
         </span>
-        <span className="text-sm font-medium text-muted">{trendMet ? "이대로면 낙찰가가 껑충 뛰어요" : `${trend.hint} 낙찰가 UP`}</span>
+        <span className="hidden text-sm font-medium text-muted sm:inline">{trendMet ? "이대로면 낙찰가가 껑충 뛰어요" : `${trend.hint} 낙찰가 UP`}</span>
       </div>
 
-      <div className="mt-7 grid grid-cols-1 gap-5 lg:grid-cols-[76px_var(--cw)_minmax(300px,380px)] lg:items-stretch lg:justify-center lg:gap-6 phone-land:mt-0 phone-land:grid-cols-[var(--cl)_minmax(0,1fr)] phone-land:items-start phone-land:gap-x-5 phone-land:gap-y-3" style={GRID_VARS}>
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:mt-7 sm:gap-5 lg:grid-cols-[76px_var(--cw)_minmax(300px,380px)] lg:items-stretch lg:justify-center lg:gap-6 phone-land:mt-0 phone-land:grid-cols-[var(--cl)_minmax(0,1fr)] phone-land:items-start phone-land:gap-x-5 phone-land:gap-y-3" style={GRID_VARS}>
         {/* Tool bar */}
-        <aside className="soft order-2 flex min-w-0 flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-3xl bg-card px-3 py-2.5 sm:justify-between lg:order-none lg:flex-col lg:flex-nowrap lg:rounded-full lg:px-0 lg:py-5 phone-land:order-none phone-land:col-start-2 phone-land:row-start-1 phone-land:justify-center phone-land:gap-x-3 phone-land:py-2">
-          <div className="flex items-center gap-2 lg:flex-col lg:gap-3" role="radiogroup" aria-label="물감 색">
+        <aside className="soft order-2 flex min-w-0 flex-wrap items-center justify-center gap-x-1.5 gap-y-1.5 rounded-3xl sm:gap-x-4 sm:gap-y-2 bg-card px-1 py-1.5 sm:px-3 sm:py-2.5 sm:justify-between lg:order-none lg:flex-col lg:flex-nowrap lg:rounded-full lg:px-0 lg:py-5 phone-land:order-none phone-land:col-start-2 phone-land:row-start-1 phone-land:justify-center phone-land:gap-x-3 phone-land:py-2">
+          <div className="flex items-center gap-1 sm:gap-2 lg:flex-col lg:gap-3" role="radiogroup" aria-label="물감 색">
             {INKS.map((c) => (
               <button
                 key={c.id}
@@ -106,12 +110,12 @@ export function Studio({
                 aria-label={c.name}
                 title={c.name}
                 onClick={() => setColor(c.value)}
-                className={`size-7 rounded-full transition sm:size-8 lg:size-9 ${color === c.value ? "ring-[3px] ring-primary ring-offset-2" : "hover:scale-110"}`}
+                className={`size-6 rounded-full transition sm:size-8 lg:size-9 ${color === c.value ? "ring-[3px] ring-primary ring-offset-2" : "hover:scale-110"}`}
                 style={{ backgroundColor: c.value }}
               />
             ))}
           </div>
-          <div className="flex items-center gap-1.5 lg:flex-col lg:gap-3">
+          <div className="flex items-center gap-1 sm:gap-1.5 lg:flex-col lg:gap-3">
             {BRUSHES.map((b) => {
               const on = !erasing && brush === b.value;
               return (
@@ -125,14 +129,14 @@ export function Studio({
                     setBrush(b.value);
                     if (erasing) setColor(INKS[0].value);
                   }}
-                  className={`flex size-9 items-center justify-center rounded-full transition lg:size-11 ${on ? "bg-primary text-white" : "bg-surface text-ink hover:bg-line"}`}
+                  className={`flex size-8 items-center justify-center rounded-full transition sm:size-9 lg:size-11 ${on ? "bg-primary text-white" : "bg-surface text-ink hover:bg-line"}`}
                 >
                   <span className={`rounded-full bg-current ${b.dot}`} />
                 </button>
               );
             })}
           </div>
-          <div className="flex items-center gap-1.5 lg:flex-col lg:gap-2">
+          <div className="flex items-center gap-1 sm:gap-1.5 lg:flex-col lg:gap-2">
             <RoundTool label="지우개" icon="⌫" active={erasing} onClick={() => setColor(ERASER)} />
             <RoundTool label="되돌리기" icon="↶" disabled={!info.strokes || timeUp} onClick={() => canvas.current?.undo()} />
             <RoundTool label="초기화" icon="↻" disabled={!info.strokes || timeUp} onClick={() => canvas.current?.clear()} />
@@ -140,11 +144,11 @@ export function Studio({
         </aside>
 
         {/* Canvas */}
-        <div className="order-1 flex min-w-0 flex-col lg:order-none phone-land:order-none phone-land:col-start-1 phone-land:row-span-2 phone-land:row-start-1">
-          <div className="mb-3 flex h-[52px] items-center justify-between gap-3 phone-land:mb-2 phone-land:h-10 phone-land:gap-1.5">
+        <div className="order-1 mx-auto flex w-full max-w-(--cm) min-w-0 flex-col sm:max-w-none lg:order-none phone-land:order-none phone-land:col-start-1 phone-land:row-span-2 phone-land:row-start-1">
+          <div className="mb-2 flex h-11 items-center justify-between gap-3 sm:mb-3 sm:h-[52px] phone-land:mb-2 phone-land:h-10 phone-land:gap-1.5">
             <div className="flex items-center gap-2.5">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xl font-black tabular-nums text-white transition-colors sm:px-5 sm:py-2.5 sm:text-2xl phone-land:gap-1 phone-land:px-3 phone-land:py-1.5 phone-land:text-base whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-lg font-black tabular-nums text-white transition-colors sm:px-5 sm:py-2.5 sm:text-2xl phone-land:gap-1 phone-land:px-3 phone-land:py-1.5 phone-land:text-base whitespace-nowrap ${
                   timeUp ? "bg-muted" : urgent ? "animate-pulse-ring bg-accent" : "bg-primary"
                 }`}
                 aria-live="polite"
@@ -156,8 +160,8 @@ export function Studio({
               </span>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-sm font-bold text-muted sm:text-base phone-land:hidden">제시어</span>
-              <span className="text-[28px] leading-none font-black tracking-[-0.04em] whitespace-nowrap sm:text-[34px] phone-land:text-xl">{word}</span>
+              <span className="hidden text-sm font-bold text-muted sm:inline sm:text-base phone-land:hidden">제시어</span>
+              <span className="text-2xl leading-none font-black tracking-[-0.04em] whitespace-nowrap sm:text-[34px] phone-land:text-xl">{word}</span>
               {canReroll && !startedAt && (
                 <button type="button" onClick={onReroll} className="self-center rounded-full bg-surface px-2.5 py-1 text-xs font-bold whitespace-nowrap text-muted hover:text-ink phone-land:px-2">
                   바꾸기
@@ -185,7 +189,7 @@ export function Studio({
             )}
           </div>
 
-          <dl className="mt-4 flex items-baseline justify-center gap-7 text-[15px] font-bold text-muted phone-land:hidden">
+          <dl className="mt-4 hidden items-baseline sm:flex justify-center gap-7 text-[15px] font-bold text-muted phone-land:hidden">
             {[
               ["획 수", String(info.strokes)],
               ["색상", String(info.stats.colors.length)],
@@ -204,37 +208,42 @@ export function Studio({
           <p className={`mb-2 hidden w-fit rounded-full px-3 py-1 text-xs font-extrabold phone-land:block ${trendMet ? "bg-mint" : "bg-yellow"}`}>
             {trendMet ? "✓ 트렌드 적중" : `🔥 ${trend.name} ×${trend.multiplier}`} · <span className="font-semibold">{trendMet ? "낙찰가 UP" : trend.hint}</span>
           </p>
-          <div className="mb-3 flex h-[52px] items-center justify-between phone-land:mb-2 phone-land:h-auto">
-            <p className="text-2xl font-black tracking-[-0.04em] phone-land:text-lg">화풍을 골라주세요</p>
+          <div className="mb-3 hidden items-center justify-between sm:flex sm:h-[52px] phone-land:mb-2 phone-land:h-auto">
+            <p className="text-lg font-black sm:text-2xl tracking-[-0.04em] phone-land:text-lg">화풍을 골라주세요</p>
             <button
               type="button"
-              onClick={() => setStyle(ART_STYLES[Math.floor(Math.random() * ART_STYLES.length)])}
+              onClick={pickRandom}
               className="rounded-full bg-surface px-3 py-1.5 text-xs font-bold text-muted transition hover:bg-pink hover:text-ink"
             >
               🎲 랜덤
             </button>
           </div>
 
-          <ul className="grid flex-1 auto-rows-fr grid-cols-2 gap-2.5 phone-land:gap-1.5">
+          <ul className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:flex-1 sm:auto-rows-fr sm:grid-cols-2 sm:gap-2.5 sm:overflow-visible sm:px-0 sm:pb-0 phone-land:flex phone-land:gap-1.5 phone-land:overflow-x-auto phone-land:pb-1">
+            <li className="shrink-0 snap-start sm:hidden">
+              <button type="button" onClick={pickRandom} className="flex h-full items-center rounded-2xl bg-surface px-3.5 text-[15px] font-extrabold whitespace-nowrap">
+                🎲 랜덤
+              </button>
+            </li>
             {ART_STYLES.map((s) => {
               const selected = style?.id === s.id;
               return (
-                <li key={s.id}>
+                <li key={s.id} className="shrink-0 snap-start sm:shrink phone-land:shrink-0">
                   <button
                     type="button"
                     onClick={() => setStyle(s)}
                     aria-pressed={selected}
-                    className="relative flex h-full w-full items-center gap-2.5 rounded-2xl p-2 pr-3 text-left transition hover:brightness-[0.97] phone-land:gap-2 phone-land:rounded-xl phone-land:p-1.5"
+                    className={`relative flex h-full w-full items-center gap-2 rounded-2xl p-1.5 pr-3 text-left transition hover:brightness-[0.97] sm:gap-2.5 sm:p-2 phone-land:gap-2 phone-land:rounded-xl phone-land:p-1.5 ${selected ? "ring-2 ring-ink ring-inset sm:ring-0" : ""}`}
                     style={{ backgroundColor: selected ? s.color : `${s.color}33` }}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- tiny static thumbnails */}
-                    <img src={`/styles/${s.id}.webp`} alt="" className="size-11 shrink-0 rounded-xl object-cover phone-land:size-8 phone-land:rounded-lg" />
+                    <img src={`/styles/${s.id}.webp`} alt="" className="size-9 shrink-0 rounded-xl object-cover sm:size-11 phone-land:size-8 phone-land:rounded-lg" />
                     <span className="min-w-0">
-                      <span className="block truncate text-[15px] leading-tight font-extrabold">{s.name}</span>
-                      <span className="block truncate text-[11px] font-semibold opacity-50 phone-land:hidden">{s.en}</span>
+                      <span className="block text-[15px] leading-tight font-extrabold whitespace-nowrap sm:truncate">{s.name}</span>
+                      <span className="hidden truncate text-[11px] font-semibold opacity-50 sm:block phone-land:hidden">{s.en}</span>
                     </span>
                     {selected && (
-                      <span className="absolute top-1/2 right-2.5 flex size-6 -translate-y-1/2 items-center justify-center rounded-full bg-ink text-xs text-white" aria-hidden>
+                      <span className="absolute top-1/2 right-2.5 hidden size-6 sm:flex -translate-y-1/2 items-center justify-center rounded-full bg-ink text-xs text-white" aria-hidden>
                         ✓
                       </span>
                     )}
@@ -244,7 +253,7 @@ export function Studio({
             })}
           </ul>
 
-          <p className="mt-3 min-h-5 truncate text-sm font-medium text-muted phone-land:hidden">
+          <p className="mt-3 hidden min-h-5 truncate text-sm font-medium text-muted sm:block phone-land:hidden">
             {style ? (
               <>
                 <b className="font-extrabold text-ink">{style.name}</b> — {style.tagline}
@@ -258,7 +267,7 @@ export function Studio({
             type="button"
             onClick={submit}
             disabled={!ready}
-            className={`mt-3 flex h-[60px] w-full items-center phone-land:mt-2 phone-land:h-12 phone-land:text-base justify-center rounded-full bg-primary text-lg font-black text-white shadow-[0_12px_24px_-12px_rgb(59_91_255/0.9)] transition hover:-translate-y-0.5 hover:brightness-110 disabled:bg-primary/25 disabled:shadow-none disabled:hover:translate-y-0 ${
+            className={`mt-3 flex h-13 w-full items-center sm:h-[60px] phone-land:mt-2 phone-land:h-12 phone-land:text-base justify-center rounded-full bg-primary text-lg font-black text-white shadow-[0_12px_24px_-12px_rgb(59_91_255/0.9)] transition hover:-translate-y-0.5 hover:brightness-110 disabled:bg-primary/25 disabled:shadow-none disabled:hover:translate-y-0 ${
               ready && timeUp ? "animate-pulse-ring" : ""
             }`}
           >
@@ -279,7 +288,7 @@ function RoundTool({ label, icon, onClick, disabled, active }: { label: string; 
       aria-pressed={active}
       aria-label={label}
       title={label}
-      className={`flex size-9 items-center justify-center rounded-full text-lg font-bold transition disabled:opacity-30 lg:size-11 ${
+      className={`flex size-8 items-center justify-center rounded-full text-lg font-bold transition disabled:opacity-30 sm:size-9 lg:size-11 ${
         active ? "bg-primary text-white" : "bg-surface text-muted hover:bg-line hover:text-ink"
       }`}
     >

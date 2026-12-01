@@ -266,7 +266,7 @@ function Lobby({ storedName, onEnter }: { storedName: string; onEnter: (name: st
 
   return (
     <section className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-16 px-4 py-12 sm:px-6 md:grid-cols-[1fr_1.1fr] md:py-20">
-      <div className="animate-rise">
+      <div className="min-w-0 animate-rise">
         <p className="inline-flex rounded-full bg-yellow px-3 py-1 text-xs font-semibold">✦ 15초 발그림 경매장</p>
         <h1 className="mt-6 w-full max-w-md">
           <Logo className="w-full" color="var(--primary)" />

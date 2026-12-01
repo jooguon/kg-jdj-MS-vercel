@@ -45,9 +45,9 @@ export function Certificate({
   const canExhibit = sold && appraisal.exhibitable;
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+    <section className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-14">
       <p className={`mx-auto w-fit rounded-full px-3 py-1 text-xs font-semibold ${sold ? "bg-yellow" : "bg-surface"}`}>{sold ? "🎉 낙찰 증서" : "경매 결과"}</p>
-      <Headline className="mt-4 text-4xl sm:text-6xl">
+      <Headline className="mt-3 text-3xl sm:mt-4 sm:text-6xl">
         {sold ? (
           <>
             축하합니다. <span className="text-primary">낙찰</span>입니다.
@@ -62,14 +62,14 @@ export function Certificate({
         </p>
       )}
 
-      <div className="mt-14 grid gap-14 md:grid-cols-[1fr_1fr] md:items-start md:gap-16">
-        <HungArt art={painting} doodle={doodle} color={style.color} className="mx-auto w-full max-w-md" />
+      <div className="mt-9 grid gap-10 sm:mt-14 sm:gap-14 md:grid-cols-[1fr_1fr] md:items-start md:gap-16">
+        <HungArt art={painting} doodle={doodle} color={style.color} className="mx-auto w-full max-w-52 sm:max-w-md" />
 
         <div>
           <p className="eyebrow">
             Lot {lot} · {style.en}
           </p>
-          <h2 className="mt-3 text-3xl font-bold tracking-[-0.035em] text-balance sm:text-4xl">{appraisal.title}</h2>
+          <h2 className="mt-2 text-2xl font-bold sm:mt-3 sm:text-3xl tracking-[-0.035em] text-balance sm:text-4xl">{appraisal.title}</h2>
           <p className="mt-2 text-[15px]">
             <b className="font-semibold">{artist}</b>
             <span className="text-muted">
@@ -78,9 +78,9 @@ export function Certificate({
             </span>
           </p>
 
-          <div className="mt-8 border-t border-line pt-6">
+          <div className="mt-5 border-t border-line pt-5 sm:mt-8 sm:pt-6">
             <p className="eyebrow">{sold ? "최종 가상 낙찰가" : "경매 결과"}</p>
-            <p className={`mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-5xl font-semibold tracking-[-0.04em] tabular-nums ${sold ? "text-primary" : "text-muted"}`}>
+            <p className={`mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-4xl font-semibold sm:text-5xl tracking-[-0.04em] tabular-nums ${sold ? "text-primary" : "text-muted"}`}>
               {sold && <RedDot className="size-3.5 animate-stamp" />}
               {sold ? formatWonDigits(result.price) : "유찰"}
               {/* Korean units next to the digits, so the amount reads at a glance */}

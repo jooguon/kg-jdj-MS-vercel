@@ -61,6 +61,9 @@ body {
   /* Korean: wrap between words, not in the middle of them. */
   word-break: keep-all;
   overflow-wrap: anywhere;
+  /* Nothing may widen the page sideways on phones (a wider page leaves the top bar short of the edge).
+     clip, unlike hidden, keeps the sticky top bar working. */
+  overflow-x: clip;
 }
 
 /* Title artwork is a white-on-transparent mask, tinted with background-color. */

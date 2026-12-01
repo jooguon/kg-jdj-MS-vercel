@@ -74,26 +74,26 @@ export function Appraisal({
   ];
 
   return (
-    <section className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
+    <section className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-14">
       <p className="mx-auto w-fit rounded-full bg-yellow px-3 py-1 text-xs font-semibold">🔍 감정실</p>
-      <Headline className="mt-4 text-4xl sm:text-6xl">
+      <Headline className="mt-3 text-3xl sm:mt-4 sm:text-6xl">
         천재성 <span className="text-primary">감정 중</span>
       </Headline>
-      <p key={quote} className="mt-4 text-center text-muted animate-rise sm:text-lg">
+      <p key={quote} className="mt-2 text-center text-sm text-muted animate-rise sm:mt-4 sm:text-lg">
         {QUOTES[quote]}
       </p>
 
-      <div className="mt-12 grid items-center gap-8 md:grid-cols-[1fr_auto_1fr_1fr] md:gap-6">
+      <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-start gap-x-2 gap-y-4 sm:mt-12 md:grid-cols-[1fr_auto_1fr_1fr] md:items-center md:gap-6">
         <figure>
           {/* eslint-disable-next-line @next/next/no-img-element -- data URL from the canvas */}
-          <img src={doodle} alt="출품한 낙서" className="mx-auto aspect-square w-full max-w-60 rounded-2xl border-2 border-ink bg-white object-cover shadow-[5px_5px_0_var(--sky)] md:max-w-none" />
+          <img src={doodle} alt="출품한 낙서" className="mx-auto aspect-square w-full rounded-2xl border-2 border-ink bg-white object-cover shadow-[4px_4px_0_var(--sky)] sm:max-w-60 sm:shadow-[5px_5px_0_var(--sky)] md:max-w-none" />
           <figcaption className="eyebrow mt-3 text-center">Original</figcaption>
         </figure>
-        <span className="hidden font-accent text-4xl text-primary italic md:block" aria-hidden>
+        <span className="self-center pb-6 font-accent text-2xl text-primary italic md:pb-0 md:text-4xl" aria-hidden>
           →
         </span>
         <figure>
-          <div className="relative mx-auto aspect-square w-full max-w-60 overflow-hidden rounded-2xl border-2 border-ink bg-surface md:max-w-none" style={{ boxShadow: `5px 5px 0 ${style.color}` }}>
+          <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-2xl border-2 border-ink bg-surface sm:max-w-60 md:max-w-none" style={{ boxShadow: `4px 4px 0 ${style.color}` }}>
             {/* The doodle melts into a blur while the painting is made; the finished work arrives still veiled. */}
             {/* eslint-disable-next-line @next/next/no-img-element -- data URL from the canvas */}
             <img
@@ -112,21 +112,21 @@ export function Appraisal({
               <img src={painting.data.image} alt={`${style.name} 작품 (경매장에서 공개)`} className="absolute inset-0 size-full scale-110 object-cover animate-unveil" />
             )}
             {painting.status !== "done" && painting.status !== "error" && <span className="absolute inset-0 animate-sweep bg-[linear-gradient(110deg,transparent_35%,rgb(255_255_255/0.55)_50%,transparent_65%)]" aria-hidden />}
-            <span className="absolute inset-x-0 bottom-3 flex justify-center">
-              <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-bold shadow-sm">
+            <span className="absolute inset-x-0 bottom-2 flex justify-center px-1.5 sm:bottom-3">
+              <span className="rounded-full bg-white/90 px-2 py-0.5 text-center text-[10px] font-bold shadow-sm sm:px-3 sm:py-1 sm:text-xs">
                 {painting.status === "done" ? "✨ 완성! 경매장에서 공개돼요" : painting.status === "error" ? "변환 실패" : `${style.name} 그림으로 바꾸는 중… ${Math.round(artPct * 100)}%`}
               </span>
             </span>
           </div>
-          <figcaption key={fact} className="mt-3 min-h-10 text-center text-xs leading-relaxed text-pretty text-muted animate-rise">
+          <figcaption key={fact} className="mt-3 text-center text-xs leading-relaxed text-pretty text-muted animate-rise sm:min-h-10">
             <span className="eyebrow block">{style.en}</span>
-            {painting.status !== "done" && style.facts[fact]}
+            {painting.status !== "done" && <span className="hidden sm:inline">{style.facts[fact]}</span>}
           </figcaption>
         </figure>
 
-        <ol className="flex flex-col border-t border-line">
+        <ol className="col-span-3 flex flex-col border-t border-line md:col-span-1">
           {steps.map((s, i) => (
-            <li key={s.label} className="flex items-center gap-3 border-b border-line py-4">
+            <li key={s.label} className="flex items-center gap-3 border-b border-line py-3 sm:py-4">
               <span
                 className={`flex size-7 shrink-0 items-center justify-center rounded-full font-accent text-base italic ${s.state === "waiting" ? "bg-surface text-muted" : s.state === "done" ? "bg-mint" : s.state === "error" ? "bg-accent-soft" : "bg-yellow"}`}
               >
@@ -142,7 +142,7 @@ export function Appraisal({
         </ol>
       </div>
 
-      <div className="mt-14 flex items-center gap-5">
+      <div className="mt-6 flex items-center gap-5 sm:mt-14">
         <div className="h-3 flex-1 overflow-hidden rounded-full border-2 border-ink bg-card">
           <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${percent}%` }} />
         </div>

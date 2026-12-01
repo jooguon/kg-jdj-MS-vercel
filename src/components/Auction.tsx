@@ -101,29 +101,29 @@ export function Auction({
   const canShill = mode === "bidding" && revealed >= 1 && revealed < plan.length && !extra;
 
   return (
-    <section className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-6 sm:px-6 sm:py-12 md:grid-cols-[1fr_1fr] md:items-start md:gap-16">
+    <section className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-3 sm:gap-8 sm:px-6 sm:py-12 md:grid-cols-[1fr_1fr] md:items-start md:gap-16">
       {/* The work on the block */}
-      <div>
-        {/* Smaller on phones so the live bidding panel stays on screen */}
-        <div className="relative mx-auto max-w-[15rem] sm:max-w-xs md:max-w-md">
+      <div className="flex items-center gap-5 sm:block">
+        {/* A thumbnail beside its label on phones, so the whole live panel fits on one screen */}
+        <div className="relative w-24 shrink-0 max-sm:[&_figure]:hidden sm:mx-auto sm:w-auto sm:max-w-xs md:max-w-md">
           <HungArt art={painting} doodle={doodle} color={style.color} />
           {mode === "hammer" && (
             <div className="absolute inset-0 flex items-center justify-center">
               <span
-                className={`flex -rotate-6 items-center gap-2.5 rounded-2xl border-2 border-ink px-7 py-3 text-3xl font-black shadow-[5px_5px_0_var(--ink)] animate-stamp ${sold ? "bg-yellow" : "bg-card text-muted"}`}
+                className={`flex -rotate-6 items-center gap-1.5 rounded-xl border-2 border-ink px-3 py-1.5 text-lg font-black whitespace-nowrap shadow-[3px_3px_0_var(--ink)] animate-stamp sm:gap-2.5 sm:rounded-2xl sm:px-7 sm:py-3 sm:text-3xl sm:shadow-[5px_5px_0_var(--ink)] ${sold ? "bg-yellow" : "bg-card text-muted"}`}
               >
-                {sold && <RedDot className="size-4" />}
+                {sold && <RedDot className="size-3 sm:size-4" />}
                 {sold ? "낙찰!" : "유찰"}
               </span>
             </div>
           )}
         </div>
-        <WallLabel className="mx-auto mt-8 max-w-[15rem] sm:max-w-xs md:mt-10 md:max-w-md" artist={artist} title={appraisal.title} medium={`${style.medium} · 제시어 ‘${word}’`} />
+        <WallLabel className="min-w-0 flex-1 sm:mx-auto sm:mt-8 sm:max-w-xs md:mt-10 md:max-w-md" artist={artist} title={appraisal.title} medium={`${style.medium} · 제시어 ‘${word}’`} />
       </div>
 
       {/* Live panel */}
-      <div className="flex flex-col rounded-3xl border-2 border-ink bg-card p-5 shadow-[6px_6px_0_var(--primary)] sm:p-6">
-        <div className="flex items-center justify-between border-b border-line pb-4">
+      <div className="flex flex-col rounded-3xl border-2 border-ink bg-card p-4 shadow-[6px_6px_0_var(--primary)] sm:p-6">
+        <div className="flex items-center justify-between border-b border-line pb-2.5 sm:pb-4">
           <span className="inline-flex items-center gap-2 text-sm font-semibold">
             <span className="relative flex size-2.5">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-60" />
@@ -136,22 +136,23 @@ export function Auction({
           </span>
         </div>
 
-        <div className="py-6">
+        <div className="py-3 sm:py-6">
           <p className="eyebrow">현재 가상 입찰가</p>
-          <p className="mt-2 text-5xl font-semibold tracking-[-0.04em] text-primary tabular-nums sm:text-6xl">
+          {/* One fixed-height line, so a longer price never pushes the bidders down */}
+          <p className="mt-2 h-10 text-4xl leading-10 font-semibold tracking-[-0.04em] whitespace-nowrap text-primary tabular-nums sm:h-15 sm:text-6xl sm:leading-15">
             <CountUp value={current} />
             <span className="ml-1.5 text-2xl font-bold">원</span>
           </p>
         </div>
 
-        <ul className="flex min-h-[288px] flex-col gap-1.5 sm:min-h-[312px]" aria-live="polite">
+        <ul className="flex min-h-[204px] flex-col gap-1.5 sm:min-h-[322px]" aria-live="polite">
           {noBids && (
             <li className="py-10 text-center text-muted">{mode === "hammer" ? "끝내 손을 드는 사람이 없었습니다…" : "응찰자를 기다리는 중…"}</li>
           )}
           {entries.slice(0, 4).map((e, i) => (
             <li
               key={`${e.kind}-${e.bidder}-${e.price}`}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 animate-rise ${e.kind === "shill-lost" ? "bg-accent-soft" : e.kind === "shill-won" ? "bg-yellow" : i === 0 ? "bg-surface" : "opacity-45"}`}
+              className={`flex items-center gap-3 rounded-xl px-3 py-2 animate-rise sm:py-2.5 ${i >= 3 ? "max-sm:hidden" : ""} ${e.kind === "shill-lost" ? "bg-accent-soft" : e.kind === "shill-won" ? "bg-yellow" : i === 0 ? "bg-surface" : "opacity-45"}`}
             >
               {e.kind === "shill-lost" ? (
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-soft text-2xl sm:size-14" aria-hidden>
@@ -161,7 +162,7 @@ export function Auction({
                 <BidderAvatar id={e.bidder} />
               )}
               <div className="min-w-0 flex-1">
-                <p className={`text-sm font-semibold ${e.kind === "shill-lost" ? "text-accent" : ""}`}>
+                <p className={`truncate text-sm font-semibold ${e.kind === "shill-lost" ? "text-accent" : ""}`}>
                   {e.kind === "shill-lost" ? "경매사" : getBidder(e.bidder).name}
                   {e.kind === "shill-won" && <span className="ml-1.5 text-xs font-medium text-accent">바람잡이에 낚임</span>}
                 </p>
@@ -172,18 +173,18 @@ export function Auction({
           ))}
         </ul>
 
-        <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-surface">
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface sm:mt-5">
           {mode === "bidding" && (
             <div key={revealed} className="h-full rounded-full bg-primary animate-drain" style={{ animationDuration: `${revealed === 0 ? 900 : ROUND_MS}ms` }} />
           )}
         </div>
-        <p className="mt-2 text-xs text-muted">{mode === "hammer" ? "경매 종료" : mode === "shilling" ? "장내가 술렁입니다…" : "다음 입찰까지"}</p>
+        <p className="mt-2 hidden text-xs text-muted sm:block">{mode === "hammer" ? "경매 종료" : mode === "shilling" ? "장내가 술렁입니다…" : "다음 입찰까지"}</p>
 
         <button
           type="button"
           onClick={shill}
           disabled={!canShill}
-          className="mt-5 flex items-center justify-between rounded-full border-2 border-ink bg-accent py-2.5 pr-2.5 pl-6 text-white shadow-[3px_3px_0_var(--ink)] transition hover:-translate-y-0.5 active:translate-y-0 disabled:border-line disabled:bg-surface disabled:text-muted disabled:shadow-none"
+          className="mt-3 flex items-center justify-between rounded-full border-2 border-ink bg-accent py-2 pr-2 pl-6 sm:mt-5 sm:py-2.5 sm:pr-2.5 text-white shadow-[3px_3px_0_var(--ink)] transition hover:-translate-y-0.5 active:translate-y-0 disabled:border-line disabled:bg-surface disabled:text-muted disabled:shadow-none"
         >
           <span className="text-left">
             <span className="block text-[15px] font-semibold">{mode === "shilling" ? "바람잡이 잠입 중…" : extra ? "바람잡이 투입 완료" : "바람잡이 투입"}</span>
