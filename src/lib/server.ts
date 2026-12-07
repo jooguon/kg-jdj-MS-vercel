@@ -49,7 +49,7 @@ export async function analyzeDoodle(png: Buffer): Promise<DoodleStats> {
   return analyzePixels(data, info.width * info.height, 7);
 }
 
-/** Exponential: about 10,000 won at 0 points to about 10 billion won at 100 points, rounded to 2 significant digits. */
+/** Exponential: about 10,000 won at 0 points to about 10 billion won at 100 points, rounded by roundPrice. */
 export function hammerPrice(total: number, multiplier = 1): number {
   const raw = 10_000 * Math.pow(10, (total / 100) * 6) * (0.85 + Math.random() * 0.3) * multiplier;
   return roundPrice(raw);

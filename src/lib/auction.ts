@@ -56,8 +56,13 @@ export function lotNumber(): string {
   return String(Math.floor(Math.random() * 900) + 100).padStart(4, "0");
 }
 
-/** Rounds to 2 significant digits so prices look like real bids (min 10,000 won). */
+/**
+ * Rounds so prices look like real bids (min 10,000 won).
+ * Below 100 million: 2 significant digits ("4만 5,000", "8,700만").
+ * From 100 million up: to the nearest million, so big sales read "14억 3,700만" rather than a flat "14억".
+ */
 export function roundPrice(raw: number): number {
+  if (raw >= 100_000_000) return Math.round(raw / 1_000_000) * 1_000_000;
   const mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(raw, 1))) - 1));
   return Math.max(10_000, Math.round(raw / mag) * mag);
 }
