@@ -113,12 +113,12 @@ export function Appraisal({
             )}
             {painting.status !== "done" && painting.status !== "error" && <span className="absolute inset-0 animate-sweep bg-[linear-gradient(110deg,transparent_35%,rgb(255_255_255/0.55)_50%,transparent_65%)]" aria-hidden />}
             {painting.status !== "done" && painting.status !== "error" && (
-              <span className="absolute inset-x-1.5 top-1.5 sm:inset-x-3 sm:top-3">
-                <span key={fact} className="block rounded-xl bg-white/90 px-2 py-1.5 text-[10px] leading-snug text-pretty text-ink shadow-sm animate-rise sm:px-3 sm:py-2 sm:text-xs">
-                  <span className="mb-0.5 block text-[9px] font-bold tracking-wide text-muted sm:text-[10px]">💡 {style.name} 이야기</span>
-                  {style.facts[fact]}
-                </span>
-              </span>
+              <p
+                key={fact}
+                className="absolute inset-x-0 top-0 bottom-9 flex items-center justify-center px-3 text-center text-[11px] leading-relaxed font-semibold text-pretty text-ink animate-rise [text-shadow:0_0_8px_rgb(255_255_255),0_0_2px_rgb(255_255_255)] sm:bottom-11 sm:px-6 sm:text-sm"
+              >
+                {style.facts[fact]}
+              </p>
             )}
             <span className="absolute inset-x-0 bottom-2 flex justify-center px-1.5 sm:bottom-3">
               <span className="rounded-full bg-white/90 px-2 py-0.5 text-center text-[10px] font-bold shadow-sm sm:px-3 sm:py-1 sm:text-xs">
