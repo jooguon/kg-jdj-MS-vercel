@@ -112,16 +112,21 @@ export function Appraisal({
               <img src={painting.data.image} alt={`${style.name} 작품 (경매장에서 공개)`} className="absolute inset-0 size-full scale-110 object-cover animate-unveil" />
             )}
             {painting.status !== "done" && painting.status !== "error" && <span className="absolute inset-0 animate-sweep bg-[linear-gradient(110deg,transparent_35%,rgb(255_255_255/0.55)_50%,transparent_65%)]" aria-hidden />}
+            {painting.status !== "done" && painting.status !== "error" && (
+              <span className="absolute inset-x-1.5 top-1.5 sm:inset-x-3 sm:top-3">
+                <span key={fact} className="block rounded-xl bg-white/90 px-2 py-1.5 text-[10px] leading-snug text-pretty text-ink shadow-sm animate-rise sm:px-3 sm:py-2 sm:text-xs">
+                  <span className="mb-0.5 block text-[9px] font-bold tracking-wide text-muted sm:text-[10px]">💡 {style.name} 이야기</span>
+                  {style.facts[fact]}
+                </span>
+              </span>
+            )}
             <span className="absolute inset-x-0 bottom-2 flex justify-center px-1.5 sm:bottom-3">
               <span className="rounded-full bg-white/90 px-2 py-0.5 text-center text-[10px] font-bold shadow-sm sm:px-3 sm:py-1 sm:text-xs">
                 {painting.status === "done" ? "✨ 완성! 경매장에서 공개돼요" : painting.status === "error" ? "변환 실패" : `${style.name} 그림으로 바꾸는 중… ${Math.round(artPct * 100)}%`}
               </span>
             </span>
           </div>
-          <figcaption key={fact} className="mt-3 text-center text-xs leading-relaxed text-pretty text-muted animate-rise sm:min-h-10">
-            <span className="eyebrow block">{style.en}</span>
-            {painting.status !== "done" && <span className="hidden sm:inline">{style.facts[fact]}</span>}
-          </figcaption>
+          <figcaption className="eyebrow mt-3 text-center">{style.en}</figcaption>
         </figure>
 
         <ol className="col-span-3 flex flex-col border-t border-line md:col-span-1">
