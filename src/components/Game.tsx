@@ -151,9 +151,12 @@ export function Game() {
     try {
       const file = certFile ?? (await buildCertificate());
       if (!file) return;
-      const isTouch = window.matchMedia("(pointer: coarse)").matches;
-      if (isTouch && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: "발더비 경매장 낙찰 증서" }).catch(() => undefined);
+      // Websites can't write to the photo library directly.
+      // iPhone/iPad: the share sheet's "이미지 저장" puts it in Photos (sharing the file alone keeps that option on top).
+      // Android and desktop: a plain download, which the gallery app picks up from the Download folder.
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (isIOS && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file] }).catch(() => undefined);
       } else {
         const url = URL.createObjectURL(file);
         const a = document.createElement("a");
