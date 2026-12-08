@@ -97,37 +97,39 @@ export function GalleryView({
             <ol className="flex flex-col gap-3">
               {ranked.map((a, i) => {
                 const first = i === 0;
+                // 4th place and below sit in slimmer rows so the top 10 still fits on a phone screen or two.
+                const slim = i >= 3;
                 return (
                   <li key={a.id}>
                     <button
                       type="button"
                       onClick={() => setOpenId(a.id)}
-                      className={`flex w-full items-center gap-3 rounded-[28px] px-4 py-3 text-left transition hover:-translate-y-0.5 sm:gap-6 sm:px-6 sm:py-4 ${
+                      className={`flex w-full items-center gap-3 rounded-[28px] px-4 text-left transition hover:-translate-y-0.5 sm:gap-6 sm:px-6 ${slim ? "py-2 sm:py-2.5" : "py-3 sm:py-4"} ${
                         first ? "bg-yellow" : "soft bg-card"
                       } ${a.id === focusId ? "ring-4 ring-primary/40" : ""}`}
                     >
-                      <span className={`w-7 shrink-0 text-center text-3xl font-black tracking-tighter sm:w-12 sm:text-5xl ${first ? "text-ink" : "text-ink/25"}`}>{i + 1}</span>
+                      <span className={`w-7 shrink-0 text-center font-black tracking-tighter sm:w-12 ${slim ? "text-2xl sm:text-4xl" : "text-3xl sm:text-5xl"} ${first ? "text-ink" : "text-ink/25"}`}>{i + 1}</span>
                       {/* eslint-disable-next-line @next/next/no-img-element -- served by our image route */}
                       <img
                         src={src(a.id, "painting")}
                         alt=""
                         loading="lazy"
-                        className={`shrink-0 rounded-2xl object-cover ${first ? "size-20 sm:size-24" : "size-16 sm:size-20"}`}
+                        className={`shrink-0 object-cover ${first ? "size-20 rounded-2xl sm:size-24" : slim ? "size-12 rounded-xl sm:size-14" : "size-16 rounded-2xl sm:size-20"}`}
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-base font-black tracking-tight sm:text-xl">
+                        <span className={`block truncate font-black tracking-tight ${slim ? "text-[15px] sm:text-lg" : "text-base sm:text-xl"}`}>
                           {first && <span aria-hidden>👑 </span>}
                           {a.title}
                         </span>
-                        <span className="mt-0.5 block truncate text-sm sm:mt-1 sm:text-[15px]">
+                        <span className={`mt-0.5 block truncate sm:mt-1 ${slim ? "text-xs sm:text-sm" : "text-sm sm:text-[15px]"}`}>
                           <b className="font-extrabold">{a.artist}</b>
                           <span className="font-semibold text-ink/55"> · {styleName(a.styleId)}</span>
                           {ACCOUNTS && <span className="font-semibold text-ink/55"> · ♥ {likesOf(a)}</span>}
                         </span>
-                        <span className="mt-1 block text-lg font-black text-primary tabular-nums sm:hidden">{formatPrice(a.price)}</span>
+                        <span className={`block font-black text-primary tabular-nums sm:hidden ${slim ? "text-base" : "mt-1 text-lg"}`}>{formatPrice(a.price)}</span>
                       </span>
                       <span className="hidden shrink-0 text-right sm:block">
-                        <span className="block text-2xl font-black text-primary tabular-nums">{formatPrice(a.price)}</span>
+                        <span className={`block font-black text-primary tabular-nums ${slim ? "text-xl" : "text-2xl"}`}>{formatPrice(a.price)}</span>
                         <span className="block text-sm font-semibold text-ink/50">낙찰 · {getBidder(a.winner).name}</span>
                       </span>
                     </button>

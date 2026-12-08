@@ -35,7 +35,7 @@ async function previewArt(id: string) {
   return (await getStore()?.list())?.find((a) => a.id === id);
 }
 
-const RANKED = 4;
+const RANKED = 10;
 
 export default function GalleryPage({ searchParams }: PageProps<"/gallery">) {
   return (
@@ -56,7 +56,7 @@ async function GalleryData({ searchParams }: { searchParams: PageProps<"/gallery
   const arts = store ? await store.list() : [];
   const { art } = await searchParams;
 
-  // 5th place and below are shown in a random order, like a salon hang.
+  // 11th place and below are shown in a random order, like a salon hang.
   const rest = shuffled(arts.slice(RANKED));
 
   return (
