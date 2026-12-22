@@ -131,22 +131,30 @@ Proof standards:
 
 ## Guide video
 
-Record one round in a visible Chrome window and edit it into a captioned how-to-play MP4:
+Record one round in a visible Chrome window, then cut it into a captioned 1920×1080 H.264 MP4. The cut is set by an edit spec, a JSON list of clips:
 
 ```bash
-node .claude/skills/verify-balderby/harness/record-guide.mjs my-run [--style 팝아트] [--artist "발더비 신인"]
-python3 .claude/skills/verify-balderby/harness/make-guide.py .verify/artifacts/my-run/guide-rec
+node .claude/skills/verify-balderby/harness/record-guide.mjs my-run [--style 초현실주의] [--artist "발더비 신인"]
+python3 .claude/skills/verify-balderby/harness/make-cut.py .verify/artifacts/my-run/guide-rec .claude/skills/verify-balderby/harness/guide.edit.json .verify/artifacts/my-run/balderby-guide.mp4
 ```
 
 - **`record-guide.mjs`:** plays the round with a drawn cursor and click ripples, and hides the Next.js dev badge.
   - It keeps the word only if it has a drawing for it. Otherwise it uses `바꾸기` once, then re-enters the studio until it gets one: 눈사람, 무지개, 해바라기, 우산, 왕관, 집, 나무, 수박 or 아이스크림.
-  - It saves 1920×1080 screencast frames, `frames.json` and `events.json`.
-- **`make-guide.py`:** builds the video from the recording.
-  - `STEPS` cuts the recording between event marks and gives each cut one caption.
-  - `CARDS` adds the title card, the real-AI examples from `public/examples/`, and the end card.
-  - Output: `balderby-guide.mp4` (H.264 through macOS AVFoundation) and `balderby-guide.plan.json` with each clip's start and length.
+  - It saves 1920×1080 screencast frames, `frames.json`, `events.json` (step marks) and the downloaded certificate PNG.
+- **`make-cut.py`:** builds the video from an edit spec. The docstring has the format.
+  - Recording clips cut between event marks such as `"submit+0.8"`. Setting `seconds` speeds a clip up to that length, and `badge` labels a fast-forward.
+  - Cards: `title`, `examples` (the real-AI images in `public/examples/`), `end`, and `compare`, a before/after of the doodle and the painting.
+  - `fade` 0 gives hard cuts.
+  - It writes `<out>.plan.json` with each clip's start, length and speed.
+- **Edit specs:**
+  - `guide.edit.json` is the 69-second how-to-play guide.
+  - `.verify/artifacts/surreal/demo40.edit.json` is the 40-second silent presentation cut. Its captions and crops match that recording.
 - **Caption timing:** keep each caption on screen for at least one second per three words. Check `plan.json` after changing a caption.
-- **Mock mode shows on screen:** the sample title, the sample comment, and a painting identical to the doodle. The video says so in its top-right note and on the examples card.
+- **Real AI results:**
+  1. Launch with `VERIFY_REAL_AI=1` and the key from `scripts/read-secret.mjs OPENAI_API_KEY`. Each round costs one appraisal and one painting.
+  2. Run `scripts/seed-gallery.mjs <run-id>` with `GOOGLE_APPLICATION_CREDENTIALS` set. It copies the live gallery read-only, so the ranking looks real.
+
+  In mock mode the video shows the sample title and comment, and the painting is the doodle itself.
 - **Disk:** the frames take about 300 MB per minute in `guide-rec/`. Delete them once the video is final.
 
 ## Cleanup

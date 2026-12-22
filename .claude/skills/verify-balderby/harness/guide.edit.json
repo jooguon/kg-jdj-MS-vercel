@@ -1,0 +1,20 @@
+{
+  "caption_size": 42,
+  "fade": 0.35,
+  "note": "테스트 서버에서 녹화한 영상이라 AI 감정평과 그림은 샘플로 나와요",
+  "clips": [
+    {"card": "title", "seconds": 3.5, "title": "15초 발그림 경매장, 이렇게 해요", "sub": "그리고 · 감정받고 · 경매에 올리고 · 전시관에 걸기까지 1분", "url": "kg-jdj-deploy.web.app"},
+    {"rec": ["lobby", "enter+1.2"], "label": "화실 입장", "caption": "작가명을 적고 '화실 입장'을 눌러요"},
+    {"rec": ["studio", "draw"], "label": "제시어", "caption": "제시어가 나와요. '바꾸기'로 한 번 바꿀 수 있어요"},
+    {"rec": ["draw", "drawn"], "label": "그리기", "caption": "첫 획을 긋는 순간 15초가 시작돼요. 물감과 붓을 바꿔 가며 그려요"},
+    {"rec": ["drawn", "submit+0.8"], "label": "화풍 고르기", "caption": "화풍 10가지 중 하나를 고르고 '감정 맡기기'를 눌러요"},
+    {"rec": ["submit+0.8", "auction"], "label": "감정", "caption": "AI 감정사가 점수를 매기고, 고른 화풍의 명화로 다시 그려요"},
+    {"card": "examples", "seconds": 5.5, "title": "실제 서비스에서는 AI가 이렇게 다시 그려요", "sub": "15초 고양이 낙서 한 장이 화풍마다 이런 명화가 돼요", "note": "테스트 서버에서 녹화한 영상이라 AI 감정평과 그림은 샘플로 나와요"},
+    {"rec": ["auction", "auction+4.3"], "label": "경매", "caption": "AI 응찰자들이 값을 올려요. 점수가 높고 오늘의 트렌드를 맞출수록 비싸져요"},
+    {"rec": ["auction+4.3", "certificate"], "label": "바람잡이", "caption": "'바람잡이 투입'은 단 한 번. 성공하면 낙찰가 2배, 들키면 0원이에요"},
+    {"rec": ["certificate", "save"], "label": "낙찰 증서", "caption": "낙찰 증서가 나와요. 낙찰가와 감정평, 점수를 확인해요"},
+    {"rec": ["save", "gallery"], "label": "증서 저장", "caption": "'증서 저장'으로 이미지를 저장하고 친구에게 자랑해요"},
+    {"rec": ["gallery", "end"], "label": "전시관", "caption": "팔린 작품은 전시관에 걸려요. 최고가 TOP 10에 도전해 보세요"},
+    {"card": "end", "seconds": 5.0, "title": "지금 바로 그려 보세요", "url": "kg-jdj-deploy.web.app", "lines": ["구글로 로그인하면 하루 10판 · 내 기록 · 좋아요와 방명록 · 유찰 창고 구제 투표", "로그인 없이도 하루 3판까지 바로 할 수 있어요"]}
+  ]
+}
