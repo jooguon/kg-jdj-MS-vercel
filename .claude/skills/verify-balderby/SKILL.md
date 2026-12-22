@@ -129,6 +129,26 @@ Proof standards:
 - **Report the evidence path and the `result.json` checks.** If a check fails, report the failure. Don't weaken the check to make it pass.
 - **Mock mode replaces only the OpenAI boundary.** Score, price, auction, signing, storage and every page are the real code. Say so when you report, and say that real-model output and Firebase-only features were not exercised (see `features/accounts-firebase.md`).
 
+## Guide video
+
+Record one round in a visible Chrome window and edit it into a captioned how-to-play MP4:
+
+```bash
+node .claude/skills/verify-balderby/harness/record-guide.mjs my-run [--style 팝아트] [--artist "발더비 신인"]
+python3 .claude/skills/verify-balderby/harness/make-guide.py .verify/artifacts/my-run/guide-rec
+```
+
+- **`record-guide.mjs`:** plays the round with a drawn cursor and click ripples, and hides the Next.js dev badge.
+  - It keeps the word only if it has a drawing for it. Otherwise it uses `바꾸기` once, then re-enters the studio until it gets one: 눈사람, 무지개, 해바라기, 우산, 왕관, 집, 나무, 수박 or 아이스크림.
+  - It saves 1920×1080 screencast frames, `frames.json` and `events.json`.
+- **`make-guide.py`:** builds the video from the recording.
+  - `STEPS` cuts the recording between event marks and gives each cut one caption.
+  - `CARDS` adds the title card, the real-AI examples from `public/examples/`, and the end card.
+  - Output: `balderby-guide.mp4` (H.264 through macOS AVFoundation) and `balderby-guide.plan.json` with each clip's start and length.
+- **Caption timing:** keep each caption on screen for at least one second per three words. Check `plan.json` after changing a caption.
+- **Mock mode shows on screen:** the sample title, the sample comment, and a painting identical to the doodle. The video says so in its top-right note and on the examples card.
+- **Disk:** the frames take about 300 MB per minute in `guide-rec/`. Delete them once the video is final.
+
 ## Cleanup
 
 ```bash
