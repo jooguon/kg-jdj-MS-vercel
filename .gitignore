@@ -57,3 +57,4 @@ firebase-debug.log
 # verification runs (evidence) and harness deps
 /.verify/
 .claude/skills/verify-balderby/harness/node_modules/
+__pycache__/
