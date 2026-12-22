@@ -247,12 +247,15 @@ await click(page.getByRole("button", { name: new RegExp(style) }).first());
 await wait(1400);
 const submit = page.getByRole("button", { name: "감정 맡기기 →" });
 mark("submit", { style });
+// Real AI: the painting takes 20-60 s, so marks show where the editor can cut the wait.
+const painted = page.waitForResponse((r) => r.url().includes("/api/transform"), { timeout: 180_000 }).then((r) => mark("painting", { status: r.status() }));
 await click(submit, { pause: 400 });
 
 // 5. Appraisal -> auction -> certificate (automatic).
-const judge = await page.waitForResponse((r) => r.url().includes("/api/judge"), { timeout: 60_000 });
+const judge = await page.waitForResponse((r) => r.url().includes("/api/judge"), { timeout: 90_000 });
 const appraisal = await judge.json();
-mark("appraisal", { price: appraisal.price, total: appraisal.total, trend: appraisal.trend?.applied });
+mark("appraisal", { price: appraisal.price, total: appraisal.total, trend: appraisal.trend?.applied, title: appraisal.title });
+await painted;
 await page.getByRole("button", { name: /바람잡이 투입/ }).waitFor({ timeout: 60_000 });
 mark("auction");
 const shill = page.getByRole("button", { name: /바람잡이 투입/ });

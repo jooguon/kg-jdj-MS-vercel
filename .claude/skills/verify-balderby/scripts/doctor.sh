@@ -34,10 +34,13 @@ if [ "$cwd" = "$app" ]; then ok "serving from instance copy $app"; else bad "ser
 # Mock mode: no OpenAI key and no Firebase/Upstash switches in the server's environment.
 envdump="$(ps eww -o command= -p "$owner" 2>/dev/null)"
 leaks=""
+allowed=""
+[ "${real_ai:-0}" = 1 ] && allowed="OPENAI_API_KEY" && echo "info  real AI ON: judge, painting and moderation call OpenAI and cost money"
 for v in OPENAI_API_KEY NEXT_PUBLIC_ACCOUNTS GALLERY_STORE KV_REST_API_URL UPSTASH_REDIS_REST_URL GOOGLE_APPLICATION_CREDENTIALS; do
+  [ "$v" = "$allowed" ] && continue
   echo "$envdump" | grep -q "$v=" && leaks="$leaks $v"
 done
-if [ -z "$leaks" ]; then ok "no production switches in server env (mock judge/painting, local gallery)"; else bad "set in server env, would hit real services:$leaks"; fi
+if [ -z "$leaks" ]; then ok "no production switches in server env (local gallery, no Firebase)"; else bad "set in server env, would hit real services:$leaks"; fi
 [ -e "$app/secret-key" ] && bad "secret-key/ was copied into the instance"
 
 body="$(curl -fsS "$url/" 2>/dev/null)"
