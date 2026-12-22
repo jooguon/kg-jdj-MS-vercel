@@ -140,7 +140,8 @@ python3 .claude/skills/verify-balderby/harness/make-cut.py .verify/artifacts/my-
 
 - **`record-guide.mjs`:** plays the round with a drawn cursor and click ripples, and hides the Next.js dev badge.
   - It keeps the word only if it has a drawing for it. Otherwise it uses `바꾸기` once, then re-enters the studio until it gets one: 눈사람, 무지개, 해바라기, 우산, 왕관, 집, 나무, 수박 or 아이스크림.
-  - It saves 1920×1080 screencast frames, `frames.json`, `events.json` (step marks) and the downloaded certificate PNG.
+  - The window is 1600×900. The studio, appraisal, auction and the top of the certificate fit without scrolling. Only the gallery scrolls, slowly, through the TOP 10 and the other works.
+  - It saves 1920×1080 screencast frames, `frames.json`, `events.json` (step marks), and the work's `doodle.webp` and `painting.webp` for the compare card.
 - **`make-cut.py`:** builds the video from an edit spec. The docstring has the format.
   - Recording clips cut between event marks such as `"submit+0.8"`. Setting `seconds` speeds a clip up to that length, and `badge` labels a fast-forward.
   - Cards: `title`, `examples` (the real-AI images in `public/examples/`), `end`, and `compare`, a before/after of the doodle and the painting.
@@ -148,7 +149,7 @@ python3 .claude/skills/verify-balderby/harness/make-cut.py .verify/artifacts/my-
   - It writes `<out>.plan.json` with each clip's start, length and speed.
 - **Edit specs:**
   - `guide.edit.json` is the 69-second how-to-play guide.
-  - `.verify/artifacts/surreal/demo40.edit.json` is the 40-second silent presentation cut. Its captions and crops match that recording.
+  - `.verify/artifacts/surreal2/demo50.edit.json` is the 50-second silent presentation cut. Its captions match that recording.
 - **Caption timing:** keep each caption on screen for at least one second per three words. Check `plan.json` after changing a caption.
 - **Real AI results:**
   1. Launch with `VERIFY_REAL_AI=1` and the key from `scripts/read-secret.mjs OPENAI_API_KEY`. Each round costs one appraisal and one painting.

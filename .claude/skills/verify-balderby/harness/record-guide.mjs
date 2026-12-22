@@ -9,7 +9,7 @@
 //   events.json        [{ id, t, ...detail }] step marks the editor cuts on
 // Then run make-guide.py on that folder.
 import { chromium } from "playwright-core";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -96,7 +96,7 @@ const DRAWINGS = {
 // ---- Browser ----
 const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const browser = await chromium.launch({ executablePath: CHROME, headless: false, args: ["--window-position=60,40", "--hide-scrollbars"] });
-const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5, locale: "ko-KR", acceptDownloads: true });
+const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1.2, locale: "ko-KR", acceptDownloads: true });
 await context.addInitScript(() => {
   // A visible cursor and click ripple, since screen capture never shows the real pointer.
   // The Next.js dev badge is hidden; players never see it.
@@ -128,8 +128,14 @@ await context.addInitScript(() => {
 });
 const page = await context.newPage();
 
-// Warm up: compile the pages once so no dev-compile pause lands in the recording.
-for (const p of ["/gallery", "/"]) await page.goto(run.url + p);
+// 1600x900 fits the studio, appraisal, auction and the top of the certificate, so nothing scrolls but the gallery.
+// Warm up: compile the pages once and load every gallery image, so no compile pause or blank tile is recorded.
+await page.goto(run.url + "/gallery");
+await page.evaluate(async () => {
+  for (let y = 0; y < document.body.scrollHeight; y += 700) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 80)); }
+  await Promise.all([...document.images].map((i) => (i.complete ? 0 : new Promise((r) => (i.onload = i.onerror = r)))));
+});
+await page.goto(run.url + "/");
 await page.getByRole("button", { name: "화실 입장" }).waitFor();
 
 // ---- Recording ----
@@ -148,12 +154,12 @@ cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
 });
 const now = () => (t0 === null ? 0 : +(Date.now() / 1000 - t0).toFixed(3));
 const mark = (id, detail = {}) => {
-  events.push({ id, t: now(), ...detail });
+  events.push({ ...detail, id, t: now() });
   console.log(`${now().toFixed(1).padStart(6)}s  ${id}`, Object.keys(detail).length ? JSON.stringify(detail) : "");
 };
 
 // Smooth pointer moves, so viewers can follow the cursor.
-let cursor = [640, 360];
+let cursor = [800, 450];
 async function glide(x, y, ms = 450) {
   const steps = Math.max(8, Math.round(ms / 16));
   const [x0, y0] = cursor;
@@ -172,13 +178,17 @@ async function click(locator, { pause = 250 } = {}) {
   await page.mouse.up();
 }
 const wait = (ms) => page.waitForTimeout(ms);
-async function scrollBy(dy, ms = 900) {
-  const steps = Math.round(ms / 30);
-  for (let i = 0; i < steps; i++) {
-    await page.mouse.wheel(0, dy / steps);
-    await wait(30);
-  }
-}
+// Eased scroll on animation frames, smooth in the recording.
+const smoothScroll = (y, ms) => page.evaluate(([y, ms]) => new Promise((done) => {
+  const y0 = scrollY, t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / ms), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    scrollTo(0, y0 + (y - y0) * e);
+    if (k < 1) requestAnimationFrame(step); else done();
+  };
+  requestAnimationFrame(step);
+}), [y, ms]);
+const pageY = (locator) => locator.evaluate((el) => el.getBoundingClientRect().top + scrollY);
 const currentWord = () => page.evaluate(() => [...document.querySelectorAll("span")].find((s) => s.textContent === "제시어")?.nextElementSibling?.textContent ?? "");
 
 await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 });
@@ -258,6 +268,8 @@ mark("appraisal", { price: appraisal.price, total: appraisal.total, trend: appra
 await painted;
 await page.getByRole("button", { name: /바람잡이 투입/ }).waitFor({ timeout: 60_000 });
 mark("auction");
+// A sold work hangs itself in the gallery; its id opens it there.
+const exhibited = page.waitForResponse((r) => r.url().includes("/api/exhibit"), { timeout: 120_000 }).then((r) => r.json()).catch(() => null);
 const shill = page.getByRole("button", { name: /바람잡이 투입/ });
 await wait(2600);
 const sb = await shill.boundingBox();
@@ -266,30 +278,38 @@ mark("auction-shill-hint");
 const saveBtn = page.getByRole("button", { name: /증서 저장|증서 인쇄 중/ });
 await saveBtn.waitFor({ timeout: 90_000 });
 mark("certificate");
-await glide(640, 420, 400);
-await wait(3200);
+await glide(800, 520, 400);
+await wait(4800); // the certificate's top half fits the window; saving is left to the caption
 
-// 6. Certificate: scroll to the actions, save the certificate image.
-await page.getByRole("link", { name: /전시관에서 보기/ }).waitFor({ timeout: 30_000 });
-await saveBtn.scrollIntoViewIfNeeded().catch(() => {});
+// 6. Gallery: the new work in its frame, then a slow scroll through the ranking and the rest.
+const art = await exhibited;
+if (art?.id) {
+  for (const kind of ["painting", "doodle"]) await copyFile(path.join(run.app, ".data", "gallery", `${art.id}.${kind}.webp`), path.join(out, `${kind}.webp`));
+  await page.goto(`${run.url}/gallery?art=${art.id}`);
+  await page.getByRole("dialog").waitFor({ timeout: 20_000 });
+  await wait(300);
+  mark("gallery", { artId: art.id });
+  await wait(3000);
+  await click(page.getByRole("button", { name: "닫기" }));
+  await wait(700);
+} else {
+  await page.goto(`${run.url}/gallery`);
+  await wait(300);
+  mark("gallery", { artId: null });
+}
+await glide(1520, 450, 300);
+mark("gallery-scroll");
+const top = await pageY(page.getByRole("heading", { name: /최고가 낙찰 TOP/ }));
+await smoothScroll(top - 90, 1400);
 await wait(1200);
-mark("save");
-const [download] = await Promise.all([page.waitForEvent("download", { timeout: 15_000 }), click(saveBtn, { pause: 400 })]);
-await download.saveAs(path.join(out, download.suggestedFilename()));
-await wait(1800);
-
-// 7. Gallery: open the hung work, then the ranking.
-mark("gallery");
-await click(page.getByRole("link", { name: /전시관에서 보기/ }));
-await page.getByRole("dialog").waitFor({ timeout: 20_000 });
-await wait(3800);
-await click(page.getByRole("button", { name: "닫기" }));
+const restHeading = page.getByRole("heading", { name: "그 밖의 낙찰작" });
+const restY = (await restHeading.count()) ? await pageY(restHeading) : top + 1200;
+await smoothScroll(restY - 90, 4200);
+await wait(500);
+await smoothScroll(restY + 1400, 4200);
 await wait(900);
-const top = page.getByRole("heading", { name: /최고가 낙찰 TOP/ });
-await top.scrollIntoViewIfNeeded();
-await wait(2600);
 mark("end");
-await wait(400);
+await wait(300);
 
 await cdp.send("Page.stopScreencast");
 await Promise.all(pending);

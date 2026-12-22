@@ -14,7 +14,7 @@ Edit spec (JSON):
       {"card": "examples", "seconds": 5.5, "title": "...", "sub": "...", "note": "..."},
       {"card": "end", "seconds": 5, "title": "...", "url": "...", "lines": ["..."]},
       {"card": "compare", "seconds": 3.8, "title": "...", "labels": ["before", "after"],
-       "before": {"at": 30.0, "crop": [x0, y0, x1, y1]}, "after": {"image": "file.png", "crop": [...]}}
+       "before": {"image": "doodle.webp"}, "after": {"image": "painting.webp"}}   # or {"at": mark, "crop": [x0, y0, x1, y1]}
     ]
   }
 A "rec" range is two marks: an events.json id with an optional "+seconds" ("submit+0.8"), or a number of
@@ -71,6 +71,18 @@ def mark(ref):
 def rec_frame(t):
     i = max(0, int(np.searchsorted(times, t, side="right")) - 1)
     return Image.open(REC / "frames" / frames[i]["f"]).convert("RGB")
+
+
+def picture(p):
+    """A compare-card picture: {"image": file in the recording dir} or {"at": mark}, optionally {"crop": box}."""
+    if "image" in p:
+        im = Image.open(REC / p["image"]).convert("RGBA")
+        flat = Image.new("RGBA", im.size, (255, 255, 255, 255))
+        flat.alpha_composite(im)  # a doodle is transparent where nothing was drawn
+        im = flat.convert("RGB")
+    else:
+        im = rec_frame(mark(p["at"]))
+    return im.crop(tuple(p["crop"])) if "crop" in p else im
 
 
 def framed(img, x, y, size, shadow, radius=28):
@@ -133,8 +145,7 @@ def card(c):
         for k, line in enumerate(c.get("lines", [])):
             centered(d, 650 + 60 * k, line, font("SemiBold", 34), MUTED)
     elif kind == "compare":
-        before = rec_frame(mark(c["before"]["at"])).crop(tuple(c["before"]["crop"]))
-        after = Image.open(REC / c["after"]["image"]).convert("RGB").crop(tuple(c["after"]["crop"]))
+        before, after = picture(c["before"]), picture(c["after"])
         size = 560
         for pic, x, label, shadow in [(before, 300, c["labels"][0], YELLOW), (after, W - 300 - size, c["labels"][1], BLUE)]:
             framed((img, d), x, 170, size, shadow)(pic)
