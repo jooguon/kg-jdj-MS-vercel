@@ -53,3 +53,7 @@ firebase-debug.log
 
 # design mockups (local)
 /mockups
+
+# verification runs (evidence) and harness deps
+/.verify/
+.claude/skills/verify-balderby/harness/node_modules/

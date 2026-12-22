@@ -1,0 +1,9 @@
+{
+  "name": "verify-balderby-harness",
+  "private": true,
+  "type": "module",
+  "description": "Browser driver for the verify-balderby skill. Uses the system Google Chrome; no browser download.",
+  "dependencies": {
+    "playwright-core": "1.66.1"
+  }
+}
